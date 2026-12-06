@@ -2,7 +2,8 @@
 
 > Phase II scope and decisions: [PHASE-2.md](./PHASE-2.md).
 
-> **Status: read-only server implemented; write/fetch tools are design-only.**
+> **Status: read-only server implemented; `record_action`/`record_outcome` are
+> opt-in. Fetch/analysis/research tools are design-only.**
 >
 > `npm run --silent mcp` starts the Phase 2 read-only server. It exposes `health`,
 > `get_search_brief`, `list_candidates`, `get_listing` and `evaluate_listing`. The
@@ -54,16 +55,15 @@ SQLite directly and will **not** let the model bypass rule vetoes.
 | `analyze_listing` | write | planned | Generate or refresh the LLM analysis for one listing |
 | `research_listing` | write | planned | Generate or refresh deep research for one listing |
 | `compare_candidates` | read | planned | Side-by-side comparison of two or more listings |
-| `record_action` | write | planned | Save inspect / watch / skip / saved |
-| `record_outcome` | write | planned | Record bought / sold / rejected / inspection failed |
+| `record_action` | write | **implemented, opt-in** | Save inspect / watch / skip |
+| `record_outcome` | write | **implemented, opt-in** | Record bought / sold / rejected / inspection failed |
 | `import_listing_url` | write | planned | Import one listing URL |
 
-Read-only tools should be exposed by default. Write tools should be opt-in via server
-configuration, for example:
+Read-only tools are exposed by default. Write tools are opt-in via server configuration:
 
 ```text
-BUY_SCOUT_MCP_ALLOW_WRITE=0   # default
-BUY_SCOUT_MCP_ALLOW_FETCH=0   # default
+BUY_SCOUT_MCP_ALLOW_WRITE=0   # default; 1 enables record_action/record_outcome
+BUY_SCOUT_MCP_ALLOW_FETCH=0   # default; not implemented yet
 ```
 
 ## Schemas

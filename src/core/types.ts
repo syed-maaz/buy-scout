@@ -13,7 +13,12 @@ export type PreferenceField =
   | "bodyType"
   | "fuel"
   | "transmission"
-  | "sellerType";
+  | "sellerType"
+  | "brand"
+  | "type"
+  | "drivetrain"
+  | "frameMaterial"
+  | "condition";
 
 export interface AnalysisSettings {
   /** Minimum rule score (0-100) to be worth an analysis call. */

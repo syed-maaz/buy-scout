@@ -30,7 +30,9 @@
     "reparse": "tsx src/cli/reparse.ts",
     "availability": "tsx src/cli/availability.ts",
     "laya:classify": "tsx src/cli/laya-classify.ts",
-    "mcp": "tsx src/mcp/server.ts"
+    "mcp": "tsx src/mcp/server.ts",
+    "onboard": "tsx src/cli/onboard.ts",
+    "bicycle:demo": "tsx src/cli/bicycle-demo.ts"
   },
   "dependencies": {
     "@receptron/laya": "^0.2.0",

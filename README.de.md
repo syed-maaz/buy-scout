@@ -206,14 +206,20 @@ get_listing           Inserat, Bewertung, Analyse, Laya und Recherche
 evaluate_listing      deterministische Bewertung eines Inserats
 ```
 
-Schreib- und Fetch-Werkzeuge sind weiterhin geplant:
+Opt-in-Schreibwerkzeuge sind implementiert:
+
+```text
+record_action         inspect / watch / skip
+record_outcome        gekauft / verkauft / verworfen / HU fehlgeschlagen
+```
+
+Sie benötigen `BUY_SCOUT_MCP_ALLOW_WRITE=1`; der Standard-Server bleibt rein lesend.
+Fetch-, Analyse-, Recherche- und Vergleichswerkzeuge sind weiterhin geplant:
 
 ```text
 run_fetch             passende Inserate aus aktivierten Quellen abrufen
 analyze_listing       optionale LLM-Analyse eines Inserats
 research_listing      optionale Deep Research zu einem Inserat
-record_action         inspect / watch / skip / save
-record_outcome        gekauft / verkauft / verworfen / HU fehlgeschlagen
 compare_candidates    Kandidaten direkt vergleichen
 ```
 
@@ -289,6 +295,8 @@ npm run health
 npm run report
 npm run import:url -- --url "https://www.kleinanzeigen.de/s-anzeige/..."
 npm run import:leads -- --dir ./data/emails
+npm run onboard -- --category bicycle --zip 69168 --radius 50 --purchase 800 --reserve 150
+npm run bicycle:demo
 ```
 
 Der Beispiel-Suchauftrag ist eine deutsche Familiensuche: **7.000 € Fahrzeugbudget,

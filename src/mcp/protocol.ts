@@ -7,6 +7,9 @@ import {
   getListingResearch,
   latestListings,
   listCriteriaVersions,
+  recordListingOutcome,
+  recordUserAction,
+  type ListingOutcome,
 } from "../db/index.js";
 import { evaluateCar, type CarEvaluation } from "../domain/cars/evaluate.js";
 import { checkHealth } from "../core/health.js";
@@ -41,6 +44,17 @@ interface ToolDefinition {
 
 const PROTOCOL_VERSION = "2024-11-05";
 
+const WRITE_TOOLS_FLAG = "BUY_SCOUT_MCP_ALLOW_WRITE";
+
+/**
+ * Write tools are opt-in: they are advertised and callable only when
+ * `BUY_SCOUT_MCP_ALLOW_WRITE=1`. The default server is read-only.
+ */
+export function writeToolsEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env[WRITE_TOOLS_FLAG] === "1";
+}
+
+/** Read-only tools. Always advertised; the default surface of the server. */
 export const TOOLS: ToolDefinition[] = [
   {
     name: "health",
@@ -96,6 +110,58 @@ export const TOOLS: ToolDefinition[] = [
   },
 ];
 
+/**
+ * Opt-in tools with side effects. They only touch the local decision log
+ * (`user_actions`, `brain_outcomes`) through typed db functions; no SQL or
+ * credential access is exposed.
+ */
+export const WRITE_TOOLS: ToolDefinition[] = [
+  {
+    name: "record_action",
+    description:
+      "Record the user's action for one listing (inspect, watch or skip) and an optional note. " +
+      "Write tool: requires BUY_SCOUT_MCP_ALLOW_WRITE=1. Does not fetch or change rule verdicts.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        source: { type: "string" },
+        externalId: { type: "string" },
+        action: { type: "string", enum: ["inspect", "watch", "skip"] },
+        note: { type: "string" },
+      },
+      required: ["source", "externalId", "action"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "record_outcome",
+    description:
+      "Record a purchase outcome for one listing against its newest decision. " +
+      "Write tool: requires BUY_SCOUT_MCP_ALLOW_WRITE=1 and an existing decision.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        source: { type: "string" },
+        externalId: { type: "string" },
+        outcome: {
+          type: "string",
+          enum: ["bought", "sold", "rejected_after_viewing", "too_far", "inspection_failed", "other"],
+        },
+        notes: { type: "string" },
+      },
+      required: ["source", "externalId", "outcome"],
+      additionalProperties: false,
+    },
+  },
+];
+
+const WRITE_TOOL_NAMES: ReadonlySet<string> = new Set(WRITE_TOOLS.map((tool) => tool.name));
+
+/** Tools advertised by `tools/list`; write tools only when explicitly enabled. */
+export function availableTools(allowWrite: boolean = writeToolsEnabled()): ToolDefinition[] {
+  return allowWrite ? [...TOOLS, ...WRITE_TOOLS] : [...TOOLS];
+}
+
 function parsed<T>(value: unknown): T | null {
   if (!value) return null;
   try {
@@ -109,6 +175,78 @@ function requireString(args: Record<string, unknown>, name: string): string {
   const value = args[name];
   if (typeof value !== "string" || !value.trim()) throw new Error(`${name} is required`);
   return value.trim();
+}
+
+function requireEnum<T extends string>(
+  args: Record<string, unknown>,
+  name: string,
+  allowed: readonly T[],
+): T {
+  const value = args[name];
+  if (typeof value !== "string" || !(allowed as readonly string[]).includes(value)) {
+    throw new Error(`${name} must be one of: ${allowed.join(", ")}`);
+  }
+  return value as T;
+}
+
+function optionalString(args: Record<string, unknown>, name: string): string | null {
+  const value = args[name];
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string") throw new Error(`${name} must be a string`);
+  return value.trim() || null;
+}
+
+function rejectUnknownArgs(args: Record<string, unknown>, allowed: readonly string[]): void {
+  for (const key of Object.keys(args)) {
+    if (!allowed.includes(key)) throw new Error(`unexpected argument: ${key}`);
+  }
+}
+
+function requireExistingListing(
+  db: Db,
+  args: Record<string, unknown>,
+): { source: string; externalId: string } {
+  const source = requireString(args, "source");
+  const externalId = requireString(args, "externalId");
+  if (!findListing(db, source, externalId)) {
+    throw new Error(`listing not found: ${source}:${externalId}`);
+  }
+  return { source, externalId };
+}
+
+const ACTIONS = ["inspect", "watch", "skip"] as const;
+const OUTCOMES: readonly ListingOutcome[] = [
+  "bought",
+  "sold",
+  "rejected_after_viewing",
+  "too_far",
+  "inspection_failed",
+  "other",
+];
+
+function callWriteTool(db: Db, name: string, args: Record<string, unknown>): unknown {
+  if (name === "record_action") {
+    rejectUnknownArgs(args, ["source", "externalId", "action", "note"]);
+    const action = requireEnum(args, "action", ACTIONS);
+    const note = optionalString(args, "note");
+    const { source, externalId } = requireExistingListing(db, args);
+    recordUserAction(db, { source, externalId, action, note });
+    return { ok: true, source, externalId, action, note };
+  }
+  if (name === "record_outcome") {
+    rejectUnknownArgs(args, ["source", "externalId", "outcome", "notes"]);
+    const outcome = requireEnum(args, "outcome", OUTCOMES);
+    const notes = optionalString(args, "notes");
+    const { source, externalId } = requireExistingListing(db, args);
+    const record = recordListingOutcome(db, { source, externalId, outcome, notes });
+    if (!record) {
+      throw new Error(
+        `no decision exists for ${source}:${externalId}; evaluate and decide on the listing before recording an outcome`,
+      );
+    }
+    return { ok: true, ...record };
+  }
+  throw new Error(`unknown tool: ${name}`);
 }
 
 function evaluate(listing: NormalisedListing, brief: ReturnType<typeof getActiveCriteria>["brief"]) {
@@ -144,7 +282,20 @@ function listingResult(listing: NormalisedListing, evaluation: CarEvaluation) {
   };
 }
 
-function callTool(db: Db, name: string, args: Record<string, unknown>): unknown {
+function callTool(
+  db: Db,
+  name: string,
+  args: Record<string, unknown>,
+  allowWrite: boolean,
+): unknown {
+  if (WRITE_TOOL_NAMES.has(name)) {
+    if (!allowWrite) {
+      throw new Error(
+        `tool is disabled: ${name} (set ${WRITE_TOOLS_FLAG}=1 to enable write tools)`,
+      );
+    }
+    return callWriteTool(db, name, args);
+  }
   if (name === "health") {
     const { brief, version } = getActiveCriteria(db);
     return { criteriaVersion: version, brief, health: checkHealth(db) };
@@ -209,7 +360,7 @@ export function handleRequest(db: Db, request: JsonRpcRequest): JsonRpcResponse 
   if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
 
   if (method === "tools/list") {
-    return { jsonrpc: "2.0", id, result: { tools: TOOLS } };
+    return { jsonrpc: "2.0", id, result: { tools: availableTools() } };
   }
 
   if (method === "tools/call") {
@@ -219,7 +370,7 @@ export function handleRequest(db: Db, request: JsonRpcRequest): JsonRpcResponse 
       const args = params.arguments && typeof params.arguments === "object"
         ? (params.arguments as Record<string, unknown>)
         : {};
-      const data = callTool(db, params.name, args);
+      const data = callTool(db, params.name, args, writeToolsEnabled());
       return {
         jsonrpc: "2.0",
         id,

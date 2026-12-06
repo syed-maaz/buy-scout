@@ -200,14 +200,20 @@ get_listing           listing, evaluation, analysis, Laya and research
 evaluate_listing      deterministic evaluation for one listing
 ```
 
-Write and fetch tools are still planned:
+Opt-in write tools are implemented:
+
+```text
+record_action         inspect / watch / skip
+record_outcome        bought / sold / rejected / inspection failed
+```
+
+They require `BUY_SCOUT_MCP_ALLOW_WRITE=1`; the default server remains read-only.
+Fetch, analysis, research and comparison tools are still planned:
 
 ```text
 run_fetch             fetch matching listings from enabled sources
 analyze_listing       optional LLM analysis for one listing
 research_listing      optional deep research for one listing
-record_action         inspect / watch / skip / save
-record_outcome        bought / sold / rejected / inspection failed
 compare_candidates    side-by-side comparison
 ```
 
@@ -283,6 +289,8 @@ npm run health
 npm run report
 npm run import:url -- --url "https://www.kleinanzeigen.de/s-anzeige/..."
 npm run import:leads -- --dir ./data/emails
+npm run onboard -- --category bicycle --zip 69168 --radius 50 --purchase 800 --reserve 150
+npm run bicycle:demo
 ```
 
 The default example brief is a German family-car search: **€7,000 car budget, €800

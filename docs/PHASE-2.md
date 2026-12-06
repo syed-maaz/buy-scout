@@ -270,23 +270,32 @@ The MCP layer is a client of the same core services, not a second implementation
 - [x] bilingual project documentation
 - [x] local API reference
 - [x] read-only MCP server (5 tools)
-- [x] MCP protocol tests
+- [x] opt-in MCP `record_action` / `record_outcome`
+- [x] MCP protocol and write-tool tests
+- [x] generic `BuyingBrief` / `CategoryPack` MVP contract
+- [x] category registry with car + bicycle packs
+- [x] deterministic bicycle evaluator, manual fixture and demo CLI
+- [x] pure onboarding builder + validation + resumable merge
+- [x] pure schedule model (daily/weekly, DST-aware, cron string)
+- [x] category hard-criteria validation (typos reject, never widen)
+- [x] bicycle preference ranking
 - [x] secret scanning + push protection enabled
 - [x] Dependabot alerts/security updates enabled
 - [x] dependency audits clean
-- [x] 121 tests passing
+- [x] 173 tests passing
 
 ### Not achieved yet
 
-- [ ] generic onboarding flow
-- [ ] category contract extraction
-- [ ] bicycle category pack
-- [ ] bicycle source discovery + assessment
-- [ ] bicycle end-to-end vertical slice
-- [ ] cron/launchd scheduling and UI
+- [ ] first-run **UI wizard** (the builder and CLI exist; the browser flow does not)
+- [ ] full documented `CategoryPack` contract (`normalise`, `hardGates`, `score`,
+      `explain`, `research` are still collapsed into the evaluator)
+- [ ] live bicycle source discovery and a written source assessment
+- [ ] bicycle source adapter / import-to-database path
+- [ ] bicycle shortlist in the existing UI/API/MCP (MCP is still car-only)
+- [ ] cron/launchd installation (the schedule model is implemented, not the installer)
 - [ ] notifications
-- [ ] MCP write/fetch/analysis/research tools
-- [ ] Phase 2 acceptance test with a non-car category
+- [ ] MCP fetch/analysis/research/comparison tools
+- [ ] Phase 2 acceptance test with a non-car category in the full product flow
 
 This section is updated as work lands. Do not mark an item complete because code exists;
 mark it complete when the acceptance check passes.
@@ -308,6 +317,9 @@ Phase II is done only when all of these are true:
 9. `npm audit`, secret scanning and Dependabot show no open critical/high findings.
 10. `docs/PHASE-2.md` is updated with the final achieved/not-achieved state.
 11. A `phase-2` tag and release exist.
+
+Current status: **1, 2, 3, 4, 6, 7 and 11 are not yet satisfied** by the full product flow.
+The library-level bicycle demo and opt-in MCP writes are not the same as the acceptance test.
 
 ---
 
