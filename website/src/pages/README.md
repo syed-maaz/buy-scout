@@ -28,7 +28,7 @@ no buy-scout application logic.
   `styles` object and imported by `index.tsx`, but no `styles.*` reference
   exists in the current page body.
 - Child contracts: none (`src/pages` has no subdirectories).
-- Parent contract: [`../README.md`](../README.md) (`website/src`).
+- Parent contract: `../README.md` (`website/src`).
 
 ## Invariants
 
