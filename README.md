@@ -7,8 +7,9 @@ several marketplaces, normalises the listings into one model, applies determinis
 and budget rules, ranks the result, and adds an optional LLM/AI analysis layer. It runs on
 your own machine. Listings, decisions and credentials stay local.
 
-> **Status:** early public prototype. The car domain works; the generic engine and MCP
-> server are the next major milestones. See [Roadmap](#roadmap) and [docs/MCP.md](./docs/MCP.md).
+> **Status:** early public prototype. The car domain works; the generic engine and the
+> remaining MCP write/fetch tools are the next milestones. A read-only MCP server is now
+> included. See [Roadmap](#roadmap) and [docs/MCP.md](./docs/MCP.md).
 >
 > **License:** MIT. **Language:** English | [Deutsch](./README.de.md)
 
@@ -186,16 +187,21 @@ shape, timeout and fallback rules.
 
 ## MCP
 
-MCP is the planned integration layer for agents and editors. It is **not implemented yet**;
-the design is in **[docs/MCP.md](./docs/MCP.md)**.
-
-The planned server will expose the engine as tools rather than exposing SQLite directly:
+A **read-only MCP server** is included as the first Phase 2 slice. It exposes the engine as
+tools rather than exposing SQLite directly:
 
 ```text
-search_brief          create / update a structured buying brief
-run_fetch             fetch matching listings from enabled sources
+health                source health, counts and active criteria version
+get_search_brief      active buying brief and stored versions
 list_candidates       ranked shortlist with rule evidence
+get_listing           listing, evaluation, analysis, Laya and research
 evaluate_listing      deterministic evaluation for one listing
+```
+
+Write and fetch tools are still planned:
+
+```text
+run_fetch             fetch matching listings from enabled sources
 analyze_listing       optional LLM analysis for one listing
 research_listing      optional deep research for one listing
 record_action         inspect / watch / skip / save
@@ -203,8 +209,14 @@ record_outcome        bought / sold / rejected / inspection failed
 compare_candidates    side-by-side comparison
 ```
 
-The MCP server will be local-first (stdio), reuse the same core services as the CLI/UI,
-and keep credentials outside the model context.
+Run it with:
+
+```bash
+npm run --silent mcp
+```
+
+The MCP server is local-first (stdio), reuses the same core services as the CLI/UI, and
+keeps credentials outside the model context. Full design: **[docs/MCP.md](./docs/MCP.md)**.
 
 ---
 

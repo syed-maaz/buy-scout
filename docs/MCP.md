@@ -1,7 +1,10 @@
 # MCP design and roadmap
 
-> **Status: design only.** There is no MCP server in this repository yet. This document is
-> the public plan so contributors can review the interface before it is built.
+> **Status: read-only server implemented; write/fetch tools are design-only.**
+>
+> `npm run --silent mcp` starts the Phase 2 read-only server. It exposes `health`,
+> `get_search_brief`, `list_candidates`, `get_listing` and `evaluate_listing`. The
+> write/fetch tools below are still planned and are not available yet.
 
 ## Why MCP
 
@@ -36,21 +39,22 @@ SQLite directly and will **not** let the model bypass rule vetoes.
 
 ## Planned tools
 
-| Tool | Kind | Purpose |
-|---|---|---|
-| `search_brief` | read/write | Create, read or update the structured buying brief and its version |
-| `run_fetch` | write | Fetch matching listings from enabled sources; returns a job or summary |
-| `fetch_status` | read | Poll a fetch job |
-| `list_candidates` | read | Return the ranked shortlist with verdict, score and reasons |
-| `evaluate_listing` | read | Deterministic evaluation for one `(source, externalId)` |
-| `get_listing` | read | Full normalised listing, price history and stored analysis |
-| `analyze_listing` | write | Generate or refresh the LLM analysis for one listing |
-| `research_listing` | write | Generate or refresh deep research for one listing |
-| `compare_candidates` | read | Side-by-side comparison of two or more listings |
-| `record_action` | write | Save inspect / watch / skip / saved |
-| `record_outcome` | write | Record bought / sold / rejected / inspection failed |
-| `import_listing_url` | write | Import one listing URL |
-| `health` | read | Source registry, database health and active criteria version |
+| Tool | Kind | Status | Purpose |
+|---|---|---|---|
+| `health` | read | **implemented** | Source registry, database health and active criteria version |
+| `get_search_brief` | read | **implemented** | Active buying brief and stored versions |
+| `list_candidates` | read | **implemented** | Ranked shortlist with verdict, score and reasons |
+| `get_listing` | read | **implemented** | Normalised listing, evaluation, analysis, Laya and research |
+| `evaluate_listing` | read | **implemented** | Deterministic evaluation for one `(source, externalId)` |
+| `search_brief` | read/write | planned | Create or update the structured buying brief |
+| `run_fetch` | write | planned | Fetch matching listings from enabled sources |
+| `fetch_status` | read | planned | Poll a fetch job |
+| `analyze_listing` | write | planned | Generate or refresh the LLM analysis for one listing |
+| `research_listing` | write | planned | Generate or refresh deep research for one listing |
+| `compare_candidates` | read | planned | Side-by-side comparison of two or more listings |
+| `record_action` | write | planned | Save inspect / watch / skip / saved |
+| `record_outcome` | write | planned | Record bought / sold / rejected / inspection failed |
+| `import_listing_url` | write | planned | Import one listing URL |
 
 Read-only tools should be exposed by default. Write tools should be opt-in via server
 configuration, for example:
@@ -60,10 +64,10 @@ BUY_SCOUT_MCP_ALLOW_WRITE=0   # default
 BUY_SCOUT_MCP_ALLOW_FETCH=0   # default
 ```
 
-## Proposed schemas
+## Schemas
 
-The exact schemas will be defined with Zod and published in the MCP server package. The
-minimum shapes:
+The implemented read-only tools use the schemas advertised by `tools/list`. The write
+tools below are still proposed. Minimum shapes:
 
 ```text
 search_brief
@@ -132,13 +136,39 @@ actually generic. Until that exists, “generic” is a design goal, not a claim
 
 ## Delivery phases
 
-1. **Design review** — this document, tool schemas, threat model.
-2. **Read-only server** — health, criteria, list, get, evaluate, compare.
+1. **Design review** — this document, tool schemas, threat model. ✅
+2. **Read-only server** — health, criteria, list, get, evaluate. ✅
+   (`compare` is still planned.)
 3. **Analysis tools** — analyze, research, with explicit write opt-in.
 4. **Decision tools** — action, save, outcome.
 5. **Fetch tools** — run fetch and poll status, opt-in.
 6. **Generic pack** — extract the contract and add a second category.
 7. **Client examples** — documented examples for Claude/Codex/other MCP clients.
+
+## Running the read-only server
+
+```bash
+npm run --silent mcp
+```
+
+The server speaks JSON-RPC over stdio. Configure your MCP client with:
+
+```json
+{
+  "command": "npm",
+  "args": ["run", "--silent", "mcp"],
+  "cwd": "/absolute/path/to/buy-scout"
+}
+```
+
+The `--silent` flag is important: npm must not print its banner to stdout, because stdout is
+reserved for MCP protocol messages.
+
+Example request:
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"tools/list"}
+```
 
 ## Non-goals for the first release
 

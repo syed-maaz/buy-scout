@@ -29,7 +29,8 @@
     "intake": "tsx src/cli/intake.ts",
     "reparse": "tsx src/cli/reparse.ts",
     "availability": "tsx src/cli/availability.ts",
-    "laya:classify": "tsx src/cli/laya-classify.ts"
+    "laya:classify": "tsx src/cli/laya-classify.ts",
+    "mcp": "tsx src/mcp/server.ts"
   },
   "dependencies": {
     "@receptron/laya": "^0.2.0",

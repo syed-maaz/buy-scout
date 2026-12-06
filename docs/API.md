@@ -395,5 +395,5 @@ See [OPERATIONS.md](./OPERATIONS.md) for commands and environment variables.
 
 ## MCP
 
-The planned MCP server will provide a typed tool interface over the same services rather
+A read-only MCP server now provides a typed tool interface over the same services rather
 than exposing this loopback HTTP API to agents. See [MCP.md](./MCP.md).

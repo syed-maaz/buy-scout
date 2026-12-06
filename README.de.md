@@ -10,7 +10,8 @@ Budgettregeln an, sortiert die Ergebnisse und ergänzt eine optionale KI-Analyse
 auf dem eigenen Rechner. Inserate, Entscheidungen und Zugangsdaten bleiben lokal.
 
 > **Status:** früher öffentlicher Prototyp. Die Fahrzeug-Domäne funktioniert; die
-> generische Engine und der MCP-Server sind die nächsten großen Meilensteine.
+> generische Engine und die restlichen MCP-Schreib-/Fetch-Werkzeuge sind die nächsten
+> Meilensteine. Ein rein lesender MCP-Server ist bereits enthalten.
 >
 > **Lizenz:** MIT. **Sprache:** [English](./README.md) | Deutsch
 
@@ -192,17 +193,21 @@ funktioniert ohne API-Schlüssel. Details stehen in [docs/ANALYSIS.md](./docs/AN
 
 ## MCP
 
-MCP ist die geplante Schnittstelle für Agenten und Editoren. Sie ist **noch nicht
-implementiert**; das Design steht in **[docs/MCP.md](./docs/MCP.md)**.
-
-Der geplante Server stellt die Engine als Werkzeuge bereit, statt SQLite direkt
-freizugeben:
+Ein **rein lesender MCP-Server** ist als erster Phase-2-Schritt enthalten. Er stellt die
+Engine als Werkzeuge bereit, statt SQLite direkt freizugeben:
 
 ```text
-search_brief          Suchauftrag anlegen / ändern
-run_fetch             passende Inserate aus aktivierten Quellen abrufen
+health                Quellenstatus, Zähler und aktive Kriterienversion
+get_search_brief      aktiver Suchauftrag und gespeicherte Versionen
 list_candidates       sortierte Shortlist mit Regel-Begründung
+get_listing           Inserat, Bewertung, Analyse, Laya und Recherche
 evaluate_listing      deterministische Bewertung eines Inserats
+```
+
+Schreib- und Fetch-Werkzeuge sind weiterhin geplant:
+
+```text
+run_fetch             passende Inserate aus aktivierten Quellen abrufen
 analyze_listing       optionale LLM-Analyse eines Inserats
 research_listing      optionale Deep Research zu einem Inserat
 record_action         inspect / watch / skip / save
@@ -210,8 +215,14 @@ record_outcome        gekauft / verkauft / verworfen / HU fehlgeschlagen
 compare_candidates    Kandidaten direkt vergleichen
 ```
 
-Der MCP-Server soll lokal (stdio) laufen, dieselben Kern-Services wie CLI und UI nutzen und
-Zugangsdaten aus dem Modellkontext heraushalten.
+Starten:
+
+```bash
+npm run --silent mcp
+```
+
+Der Server läuft lokal (stdio), nutzt dieselben Kern-Services wie CLI und UI und hält
+Zugangsdaten aus dem Modellkontext heraus. Design: **[docs/MCP.md](./docs/MCP.md)**.
 
 ---
 
