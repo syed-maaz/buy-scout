@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>buy-scout — set up a search</title>
+  <style>
+    :root { --bg:#0b0f14; --panel:#141a22; --line:#2a3748; --text:#e8eef6; --muted:#9aa9bd; --accent:#60a5fa; --good:#15803d; --bad:#b91c1c; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    main { max-width:860px; margin:0 auto; padding:28px 20px 60px; }
+    h1 { margin:0 0 4px; font-size:24px; } h2 { margin-top:28px; font-size:17px; }
+    p { color:var(--muted); }
+    a { color:var(--accent); }
+    form { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; display:grid; gap:12px; }
+    label { display:grid; gap:4px; font-size:13px; color:var(--muted); }
+    input, select, textarea { width:100%; background:#0d131a; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:9px 10px; font:inherit; }
+    textarea { min-height:94px; resize:vertical; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    button { justify-self:start; background:var(--accent); color:#07111f; border:0; border-radius:6px; padding:10px 16px; font-weight:700; cursor:pointer; }
+    button.secondary { background:transparent; color:var(--text); border:1px solid var(--line); }
+    pre { background:#0d131a; border:1px solid var(--line); border-radius:8px; padding:12px; overflow:auto; font-size:12px; }
+    .ok { color:#86efac; } .bad { color:#fca5a5; }
+    .hint { font-size:12px; color:var(--muted); }
+    @media (max-width:640px) { .row { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+<main>
+  <p><a href="/">← Back to shortlist</a></p>
+  <h1>Set up a search</h1>
+  <p>This is the first-run flow. It creates a category-neutral brief; no listing is fetched until you confirm.</p>
+
+  <form id="briefForm">
+    <div class="row">
+      <label>What do you want to buy?
+        <select id="category" name="category">
+          <option value="bicycle">Bicycle</option>
+          <option value="car">Car</option>
+        </select>
+      </label>
+      <label>Postcode / region
+        <input id="zip" name="zip" value="69168" inputmode="numeric" autocomplete="postal-code" required />
+      </label>
+    </div>
+    <div class="row">
+      <label>Radius (km)
+        <input id="radiusKm" name="radiusKm" type="number" min="1" max="1000" value="50" required />
+      </label>
+      <label>Keywords (comma separated)
+        <input id="keywords" name="keywords" placeholder="trekking, disc" />
+      </label>
+    </div>
+    <div class="row">
+      <label>Maximum purchase price (EUR)
+        <input id="purchaseMaxEur" name="purchaseMaxEur" type="number" min="1" value="800" required />
+      </label>
+      <label>Reserve (EUR)
+        <input id="reserveEur" name="reserveEur" type="number" min="0" value="150" required />
+      </label>
+    </div>
+    <label>Hard criteria (JSON)
+      <textarea id="hard" name="hard" spellcheck="false">{"type":"trekking","frameSizeCm":54,"wheelSizeInch":28,"brakes":"disc","condition":"used"}</textarea>
+    </label>
+    <p class="hint">Bicycle keys: type, frameSizeCm, wheelSizeInch, brakes, condition. Car keys: minSeats, minDoors, minFirstRegistrationYear, maxMileageKm, fuel, transmission, excludeDamaged, excludeCommercialOnly.</p>
+    <label>Sources (comma separated; manual is available)
+      <input id="sources" name="sources" value="manual" />
+    </label>
+    <button type="submit">Create brief</button>
+  </form>
+
+  <h2>Brief</h2>
+  <pre id="briefOut">Not created yet.</pre>
+
+  <h2>Add a manual listing</h2>
+  <p>No live bicycle source is enabled yet. Import one listing to test the end-to-end path.</p>
+  <form id="listingForm">
+    <div class="row">
+      <label>Title <input id="title" name="title" value="Trekking bicycle 28 inch" required /></label>
+      <label>Price (EUR) <input id="priceEur" name="priceEur" type="number" value="450" /></label>
+    </div>
+    <div class="row">
+      <label>City <input id="city" name="city" value="Freiburg" /></label>
+      <label>Distance (km) <input id="distanceKm" name="distanceKm" type="number" value="8" /></label>
+    </div>
+    <label>Attributes (JSON)
+      <textarea id="attributes" name="attributes" spellcheck="false">{"type":"trekking","frameSizeCm":54,"wheelSizeInch":28,"brakes":"disc","condition":"used","brand":"Velo City"}</textarea>
+    </label>
+    <button type="submit">Add listing</button>
+  </form>
+  <pre id="listingOut">No listing imported yet.</pre>
+  <button class="secondary" id="refreshCandidates">Show candidates</button>
+  <pre id="candidatesOut">No candidates loaded.</pre>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const parseJson = (value, label) => { try { return JSON.parse(value); } catch { throw new Error(label + ' must be valid JSON'); } };
+let activeCategory = 'bicycle';
+
+$('category').addEventListener('change', () => {
+  activeCategory = $('category').value;
+  if (activeCategory === 'bicycle') {
+    $('hard').value = '{"type":"trekking","frameSizeCm":54,"wheelSizeInch":28,"brakes":"disc","condition":"used"}';
+    $('attributes').value = '{"type":"trekking","frameSizeCm":54,"wheelSizeInch":28,"brakes":"disc","condition":"used","brand":"Velo City"}';
+    $('purchaseMaxEur').value = '800'; $('reserveEur').value = '150'; $('radiusKm').value = '50';
+  } else {
+    $('hard').value = '{"minSeats":5,"minDoors":4,"minFirstRegistrationYear":2010,"maxMileageKm":180000,"fuel":"any","transmission":"any","excludeDamaged":true,"excludeCommercialOnly":true}';
+    $('attributes').value = '{"seats":5,"doors":4,"hasIsofix":true}';
+    $('purchaseMaxEur').value = '7000'; $('reserveEur').value = '800'; $('radiusKm').value = '200';
+  }
+});
+
+$('briefForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  try {
+    const answers = {
+      category: $('category').value,
+      zip: $('zip').value,
+      radiusKm: Number($('radiusKm').value),
+      purchaseMaxEur: Number($('purchaseMaxEur').value),
+      reserveEur: Number($('reserveEur').value),
+      keywords: $('keywords').value.split(',').map((x) => x.trim()).filter(Boolean),
+      sources: $('sources').value.split(',').map((x) => x.trim()).filter(Boolean),
+      hard: parseJson($('hard').value, 'Hard criteria'),
+    };
+    const res = await fetch('/api/generic/brief', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({ answers }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not create brief');
+    activeCategory = answers.category;
+    $('briefOut').textContent = JSON.stringify(data.brief, null, 2);
+    $('briefOut').className = 'ok';
+  } catch (error) {
+    $('briefOut').textContent = error.message; $('briefOut').className = 'bad';
+  }
+});
+
+$('listingForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  try {
+    const listing = {
+      source: 'manual',
+      externalId: 'manual-' + Date.now(),
+      url: 'https://example.invalid/manual',
+      title: $('title').value,
+      priceEur: Number($('priceEur').value) || null,
+      city: $('city').value || null,
+      zip: $('zip').value || null,
+      distanceKm: Number($('distanceKm').value) || null,
+      description: null,
+      attributes: parseJson($('attributes').value, 'Attributes'),
+      firstSeenAt: new Date().toISOString(),
+      lastSeenAt: new Date().toISOString(),
+    };
+    const res = await fetch('/api/generic/listing', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({ category: activeCategory, listing }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not import listing');
+    $('listingOut').textContent = JSON.stringify(data, null, 2); $('listingOut').className = 'ok';
+  } catch (error) {
+    $('listingOut').textContent = error.message; $('listingOut').className = 'bad';
+  }
+});
+
+$('refreshCandidates').addEventListener('click', async () => {
+  const res = await fetch('/api/generic/candidates?category=' + encodeURIComponent(activeCategory));
+  const data = await res.json();
+  $('candidatesOut').textContent = JSON.stringify(data, null, 2);
+  $('candidatesOut').className = res.ok ? 'ok' : 'bad';
+});
+</script>
+</body>
+</html>

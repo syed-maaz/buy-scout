@@ -368,6 +368,101 @@ Imports one listing URL, writes it, evaluates it and returns:
 
 Derives preference rules from saved decisions. Returns the updated preferences.
 
+
+## Generic onboarding API
+
+These routes power the first-run page at `/onboarding` and the bicycle/generic proof.
+
+### `GET /onboarding`
+
+Serves the browser onboarding form. It is HTML, not JSON.
+
+### `GET /api/generic/categories`
+
+Returns the installed category packs and their onboarding questions.
+
+### `GET /api/generic/brief?category=bicycle`
+
+Returns the stored brief for the category, or the pack default if none has been saved.
+
+### `POST /api/generic/brief`
+
+```json
+{
+  "answers": {
+    "category": "bicycle",
+    "zip": "69168",
+    "radiusKm": 50,
+    "purchaseMaxEur": 800,
+    "reserveEur": 150,
+    "hard": {
+      "type": "trekking",
+      "frameSizeCm": 54,
+      "wheelSizeInch": 28,
+      "brakes": "disc",
+      "condition": "used"
+    },
+    "keywords": ["trekking"],
+    "sources": ["manual"]
+  }
+}
+```
+
+Builds and persists the category-neutral brief. Invalid or unknown hard criteria return
+`400`.
+
+### `POST /api/generic/listing`
+
+```json
+{
+  "category": "bicycle",
+  "listing": {
+    "source": "manual",
+    "externalId": "manual-1",
+    "url": "https://example.invalid/bicycle/1",
+    "title": "Trekking bicycle",
+    "priceEur": 450,
+    "city": "Freiburg",
+    "distanceKm": 8,
+    "attributes": { "type": "trekking", "frameSizeCm": 54, "brakes": "disc", "condition": "used" },
+    "firstSeenAt": "2026-12-06T00:00:00.000Z",
+    "lastSeenAt": "2026-12-06T00:00:00.000Z"
+  }
+}
+```
+
+Stores a generic listing in SQLite and evaluates it against the active category brief.
+
+### `GET /api/generic/candidates?category=bicycle`
+
+Returns the stored generic listings evaluated and sorted by score.
+
+```json
+{
+  "category": "bicycle",
+  "brief": {},
+  "count": 1,
+  "items": [{ "listing": {}, "evaluation": {} }]
+}
+```
+
+## Scheduling
+
+Scheduling is opt-in and local. The CLI generates a macOS LaunchAgent, and can install,
+pause, resume, inspect or uninstall it:
+
+```bash
+npm run schedule -- --spec '{"frequency":"weekly","time":"09:00","weekdays":[1,4],"timezone":"Europe/Berlin"}' --dry-run
+npm run schedule -- --spec '...' --install
+npm run schedule -- --spec '...' --status
+npm run schedule -- --spec '...' --pause
+npm run schedule -- --spec '...' --resume
+npm run schedule -- --spec '...' --uninstall
+```
+
+The default command is `npm run --silent daily`; pass `--command` to run another local
+pipeline. A manual schedule cannot be installed. No schedule is created by onboarding.
+
 ## CLI equivalents
 
 The CLI uses the same core services and is the preferred path for automation:

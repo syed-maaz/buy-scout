@@ -282,3 +282,32 @@ CREATE TABLE IF NOT EXISTS rule_cards (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_rule_cards_scope_rule ON rule_cards(scope, rule);
+
+
+CREATE TABLE IF NOT EXISTS generic_listings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  category TEXT NOT NULL,
+  source TEXT NOT NULL,
+  external_id TEXT NOT NULL,
+  url TEXT NOT NULL,
+  title TEXT NOT NULL,
+  price_eur REAL,
+  currency TEXT NOT NULL DEFAULT 'EUR',
+  city TEXT,
+  zip TEXT,
+  distance_km REAL,
+  description TEXT,
+  attributes_json TEXT NOT NULL,
+  first_seen_at TEXT NOT NULL,
+  last_seen_at TEXT NOT NULL,
+  UNIQUE(category, source, external_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_generic_listings_category
+  ON generic_listings(category, last_seen_at DESC);
+
+CREATE TABLE IF NOT EXISTS generic_briefs (
+  category TEXT PRIMARY KEY,
+  brief_json TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);

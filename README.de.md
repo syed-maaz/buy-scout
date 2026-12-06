@@ -199,28 +199,24 @@ Ein **rein lesender MCP-Server** ist als erster Phase-2-Schritt enthalten. Er st
 Engine als Werkzeuge bereit, statt SQLite direkt freizugeben:
 
 ```text
-health                Quellenstatus, Zähler und aktive Kriterienversion
-get_search_brief      aktiver Suchauftrag und gespeicherte Versionen
-list_candidates       sortierte Shortlist mit Regel-Begründung
-get_listing           Inserat, Bewertung, Analyse, Laya und Recherche
-evaluate_listing      deterministische Bewertung eines Inserats
+health                  Quellenstatus, Zähler und aktive Kriterienversion
+get_search_brief        aktiver Suchauftrag und gespeicherte Versionen
+list_candidates         sortierte Auto-Shortlist mit Regel-Begründung
+get_listing             Auto-Inserat, Bewertung, Analyse, Laya und Recherche
+evaluate_listing        deterministische Bewertung eines Autos
+list_generic_candidates sortierte Fahrrad-/Generic-Shortlist
+get_generic_listing     ein generisches Inserat + Bewertung
+compare_candidates      Kandidaten direkt vergleichen
 ```
 
-Opt-in-Schreibwerkzeuge sind implementiert:
+Opt-in-Werkzeuge benötigen `BUY_SCOUT_MCP_ALLOW_WRITE=1`; der Standard-Server bleibt rein lesend:
 
 ```text
-record_action         inspect / watch / skip
-record_outcome        gekauft / verkauft / verworfen / HU fehlgeschlagen
-```
-
-Sie benötigen `BUY_SCOUT_MCP_ALLOW_WRITE=1`; der Standard-Server bleibt rein lesend.
-Fetch-, Analyse-, Recherche- und Vergleichswerkzeuge sind weiterhin geplant:
-
-```text
-run_fetch             passende Inserate aus aktivierten Quellen abrufen
-analyze_listing       optionale LLM-Analyse eines Inserats
-research_listing      optionale Deep Research zu einem Inserat
-compare_candidates    Kandidaten direkt vergleichen
+record_action           inspect / watch / skip
+record_outcome          gekauft / verkauft / verworfen / HU fehlgeschlagen
+run_fetch               einen begrenzten Quellen-Fetch ausführen
+analyze_listing         LLM-Analyse eines Autos
+research_listing        Deep Research zu einem Auto
 ```
 
 Starten:
@@ -297,7 +293,12 @@ npm run import:url -- --url "https://www.kleinanzeigen.de/s-anzeige/..."
 npm run import:leads -- --dir ./data/emails
 npm run onboard -- --category bicycle --zip 69168 --radius 50 --purchase 800 --reserve 150
 npm run bicycle:demo
+npm run import:generic -- --category bicycle --file fixtures/bicycle-sample.json
+npm run schedule -- --spec '{"frequency":"weekly","time":"09:00","weekdays":[1,4],"timezone":"Europe/Berlin"}' --dry-run
 ```
+
+Der erste Browser-Flow liegt unter `http://127.0.0.1:8124/onboarding`. Die Fahrrad-
+Quellenbewertung (manueller Import zuerst) steht in [docs/SOURCES-BICYCLE.md](./docs/SOURCES-BICYCLE.md).
 
 Der Beispiel-Suchauftrag ist eine deutsche Familiensuche: **7.000 € Fahrzeugbudget,
 800 € Reserve, 200 km Radius**. Das ist ein Startpunkt, keine fest eingebaute Grenze.

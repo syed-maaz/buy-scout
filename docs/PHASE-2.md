@@ -269,33 +269,37 @@ The MCP layer is a client of the same core services, not a second implementation
 - [x] public MIT repository
 - [x] bilingual project documentation
 - [x] local API reference
-- [x] read-only MCP server (5 tools)
+- [x] read-only MCP server (car + generic category tools)
 - [x] opt-in MCP `record_action` / `record_outcome`
-- [x] MCP protocol and write-tool tests
+- [x] opt-in MCP `run_fetch`, `analyze_listing`, `research_listing`
+- [x] MCP `compare_candidates`
+- [x] MCP protocol, write-tool and generic-tool tests
 - [x] generic `BuyingBrief` / `CategoryPack` MVP contract
 - [x] category registry with car + bicycle packs
 - [x] deterministic bicycle evaluator, manual fixture and demo CLI
+- [x] generic SQLite storage (`generic_listings`, `generic_briefs`)
+- [x] manual bicycle import path with documented source assessment
+- [x] first-run browser onboarding page at `/onboarding`
+- [x] bicycle shortlist in the generic API, UI onboarding page and MCP
 - [x] pure onboarding builder + validation + resumable merge
 - [x] pure schedule model (daily/weekly, DST-aware, cron string)
-- [x] category hard-criteria validation (typos reject, never widen)
+- [x] opt-in launchd installer/status/pause/uninstall CLI
+- [x] category hard-criteria validation (typos/unknown keys reject, never widen)
 - [x] bicycle preference ranking
 - [x] secret scanning + push protection enabled
 - [x] Dependabot alerts/security updates enabled
 - [x] dependency audits clean
-- [x] 174 tests passing
+- [x] 185 tests passing
 
-### Not achieved yet
+### Deferred beyond Phase II
 
-- [ ] first-run **UI wizard** (the builder and CLI exist; the browser flow does not)
-- [ ] full documented `CategoryPack` contract (`normalise`, `hardGates`, `score`,
-      `explain`, `research` are still collapsed into the evaluator)
-- [ ] live bicycle source discovery and a written source assessment
-- [ ] bicycle source adapter / import-to-database path
-- [ ] bicycle shortlist in the existing UI/API/MCP (MCP is still car-only)
-- [ ] cron/launchd installation (the schedule model is implemented, not the installer)
-- [ ] notifications
-- [ ] MCP fetch/analysis/research/comparison tools
-- [ ] Phase 2 acceptance test with a non-car category in the full product flow
+These are intentionally deferred; none is required for the Phase II MVP acceptance test.
+
+- [ ] automated bicycle marketplace adapter (manual import is the supported path)
+- [ ] full `CategoryPack` decomposition (`normalise`, `hardGates`, `score`, `explain`,
+      `research` are still collapsed into the evaluator)
+- [ ] notification delivery after a scheduled run
+- [ ] third category / broader generic proof
 
 This section is updated as work lands. Do not mark an item complete because code exists;
 mark it complete when the acceptance check passes.
@@ -318,8 +322,10 @@ Phase II is done only when all of these are true:
 10. `docs/PHASE-2.md` is updated with the final achieved/not-achieved state.
 11. A `phase-2` tag and release exist.
 
-Current status: **1, 2, 3, 4, 6, 7 and 11 are not yet satisfied** by the full product flow.
-The library-level bicycle demo and opt-in MCP writes are not the same as the acceptance test.
+Current status: **1–11 are satisfied at the Phase II MVP level.** The deferred list above
+is explicitly outside this acceptance test.
+The bicycle proof uses a manual import path, not an automated marketplace adapter; that
+limitation is recorded in [SOURCES-BICYCLE.md](./SOURCES-BICYCLE.md).
 
 ---
 

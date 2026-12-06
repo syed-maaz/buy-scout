@@ -1,7 +1,7 @@
 import "../core/env.js";
 import { createInterface } from "node:readline";
 import { openDb } from "../db/index.js";
-import { handleRequest, type JsonRpcRequest } from "./protocol.js";
+import { handleRequestAsync, type JsonRpcRequest } from "./protocol.js";
 
 const db = openDb(process.env.DB_PATH ?? "./data/buy-scout.db");
 const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
@@ -10,7 +10,7 @@ function send(payload: unknown): void {
   process.stdout.write(`${JSON.stringify(payload)}\n`);
 }
 
-input.on("line", (line) => {
+input.on("line", async (line) => {
   if (!line.trim()) return;
   let request: JsonRpcRequest;
   try {
@@ -20,7 +20,7 @@ input.on("line", (line) => {
     return;
   }
   try {
-    const response = handleRequest(db, request);
+    const response = await handleRequestAsync(db, request);
     if (response) send(response);
   } catch (error) {
     send({

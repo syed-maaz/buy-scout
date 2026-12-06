@@ -34,6 +34,7 @@ import {
   upsertListingResearch,
   upsertSellerMessage,
 } from "../db/index.js";
+import { getGenericBrief, saveGenericBrief, upsertGenericListing } from "../db/generic.js";
 import { dedupeListings } from "../core/dedupe.js";
 import { evaluateCar } from "../domain/cars/evaluate.js";
 import { analyzeListing } from "../intelligence/analyst.js";
@@ -44,10 +45,15 @@ import { selectAnalysisCandidates } from "../intelligence/selection.js";
 import { AutoScout24Adapter } from "../sources/autoscout24.js";
 import { KleinanzeigenAdapter } from "../sources/kleinanzeigen.js";
 import { importListingUrl } from "../sources/url-import.js";
+import { getCategoryPack, listCategoryPacks } from "../domain/categories/registry.js";
+import { buildOnboardingBrief, type OnboardingAnswers } from "../onboarding/build.js";
+import { briefForCategory, candidatesForCategory } from "../domain/generic/service.js";
+import type { CategoryId, GenericListing } from "../domain/categories/types.js";
 
 const db = openDb(process.env.DB_PATH ?? "./data/buy-scout.db");
 const port = Number(process.env.UI_PORT ?? 8124);
 const html = readFileSync(fileURLToPath(new URL("./index.html", import.meta.url)), "utf8");
+const onboardingHtml = readFileSync(fileURLToPath(new URL("./onboarding.html", import.meta.url)), "utf8");
 const availabilityAdapters = new Map<string, AutoScout24Adapter | KleinanzeigenAdapter>([
   ["autoscout24", new AutoScout24Adapter()],
   ["kleinanzeigen", new KleinanzeigenAdapter()],
@@ -348,9 +354,93 @@ const server = createServer(async (req, res) => {
       return;
     }
 
-    if (req.method === "GET" && url.pathname === "/") {
+    if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/onboarding")) {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-      res.end(html);
+      res.end(url.pathname === "/onboarding" ? onboardingHtml : html);
+      return;
+    }
+
+
+    if (req.method === "GET" && url.pathname === "/api/generic/categories") {
+      json(res, 200, { categories: listCategoryPacks().map((pack) => ({ id: pack.id, label: pack.label, version: pack.version, questions: pack.questions })) });
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/generic/brief") {
+      const category = (url.searchParams.get("category") ?? "bicycle") as CategoryId;
+      try {
+        getCategoryPack(category);
+        json(res, 200, { category, brief: briefForCategory(db, category), stored: getGenericBrief(db, category) !== null });
+      } catch (error) {
+        json(res, 400, { error: error instanceof Error ? error.message : String(error) });
+      }
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/generic/brief") {
+      const input = (await body(req)) as { answers?: unknown };
+      if (!input.answers || typeof input.answers !== "object") {
+        json(res, 400, { error: "answers are required" });
+        return;
+      }
+      try {
+        const brief = buildOnboardingBrief(input.answers as OnboardingAnswers);
+        saveGenericBrief(db, brief);
+        json(res, 200, { brief });
+      } catch (error) {
+        json(res, 400, { error: error instanceof Error ? error.message : String(error) });
+      }
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/generic/candidates") {
+      const category = (url.searchParams.get("category") ?? "bicycle") as CategoryId;
+      try {
+        getCategoryPack(category);
+        const items = candidatesForCategory(db, category);
+        json(res, 200, { category, brief: briefForCategory(db, category), count: items.length, items });
+      } catch (error) {
+        json(res, 400, { error: error instanceof Error ? error.message : String(error) });
+      }
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/generic/listing") {
+      const input = (await body(req)) as { category?: unknown; listing?: unknown };
+      if (typeof input.category !== "string" || !input.listing || typeof input.listing !== "object") {
+        json(res, 400, { error: "category and listing are required" });
+        return;
+      }
+      try {
+        const category = input.category as CategoryId;
+        getCategoryPack(category);
+        const raw = input.listing as Partial<GenericListing>;
+        if (typeof raw.title !== "string" || !raw.title.trim()) throw new Error("listing.title is required");
+        if (typeof raw.source !== "string" || !raw.source.trim()) throw new Error("listing.source is required");
+        if (typeof raw.externalId !== "string" || !raw.externalId.trim()) throw new Error("listing.externalId is required");
+        const now = new Date().toISOString();
+        const listing: GenericListing = {
+          source: raw.source,
+          externalId: raw.externalId,
+          url: typeof raw.url === "string" ? raw.url : "https://example.invalid/manual",
+          title: raw.title,
+          priceEur: typeof raw.priceEur === "number" && Number.isFinite(raw.priceEur) ? raw.priceEur : null,
+          currency: "EUR",
+          city: typeof raw.city === "string" ? raw.city : null,
+          zip: typeof raw.zip === "string" ? raw.zip : null,
+          distanceKm: typeof raw.distanceKm === "number" && Number.isFinite(raw.distanceKm) ? raw.distanceKm : null,
+          description: typeof raw.description === "string" ? raw.description : null,
+          attributes: raw.attributes && typeof raw.attributes === "object" && !Array.isArray(raw.attributes) ? raw.attributes : {},
+          firstSeenAt: typeof raw.firstSeenAt === "string" ? raw.firstSeenAt : now,
+          lastSeenAt: typeof raw.lastSeenAt === "string" ? raw.lastSeenAt : now,
+        };
+        upsertGenericListing(db, category, listing);
+        const brief = briefForCategory(db, category);
+        const evaluation = getCategoryPack(category).evaluate(brief, listing);
+        json(res, 200, { listing, evaluation });
+      } catch (error) {
+        json(res, 400, { error: error instanceof Error ? error.message : String(error) });
+      }
       return;
     }
 

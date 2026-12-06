@@ -11,7 +11,7 @@ import {
   upsertListing,
   type Db,
 } from "../src/db/index.js";
-import { handleRequest } from "../src/mcp/protocol.js";
+import { handleRequest, handleRequestAsync } from "../src/mcp/protocol.js";
 import { buildManualListing } from "../src/core/manual.js";
 
 interface CallResult {
@@ -88,11 +88,14 @@ function callTool(db: Db, name: string, args: Record<string, unknown>): CallResu
 }
 
 const READ_ONLY_TOOLS = [
+  "compare_candidates",
   "evaluate_listing",
+  "get_generic_listing",
   "get_listing",
   "get_search_brief",
   "health",
   "list_candidates",
+  "list_generic_candidates",
 ];
 
 test("write tools are absent from tools/list by default", () => {
@@ -146,7 +149,7 @@ test("write tools are advertised when BUY_SCOUT_MCP_ALLOW_WRITE=1", () => {
   const { db, dir } = tempDb();
   try {
     withWriteFlag("1", () => {
-      assert.deepEqual(toolNames(db), [...READ_ONLY_TOOLS, "record_action", "record_outcome"].sort());
+      assert.deepEqual(toolNames(db), [...READ_ONLY_TOOLS, "run_fetch", "analyze_listing", "research_listing", "record_action", "record_outcome"].sort());
     });
   } finally {
     db.close();
@@ -275,6 +278,32 @@ test("read-only tools still work when write tools are enabled", () => {
       const brief = callTool(db, "get_search_brief", {});
       assert.equal(brief.isError, false);
     });
+  } finally {
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("async analyze_listing works with opt-in and deterministic fallback", async () => {
+  const { db, dir } = tempDb();
+  try {
+    upsertListing(db, listing);
+    const previous = process.env.BUY_SCOUT_MCP_ALLOW_WRITE;
+    process.env.BUY_SCOUT_MCP_ALLOW_WRITE = "1";
+    try {
+      const response = await handleRequestAsync(db, {
+        jsonrpc: "2.0",
+        id: 99,
+        method: "tools/call",
+        params: { name: "analyze_listing", arguments: { source: listing.source, externalId: listing.externalId } },
+      });
+      const result = response?.result as CallResult;
+      assert.equal(result.isError, false);
+      assert.equal(result.structuredContent?.ok, true);
+    } finally {
+      if (previous === undefined) delete process.env.BUY_SCOUT_MCP_ALLOW_WRITE;
+      else process.env.BUY_SCOUT_MCP_ALLOW_WRITE = previous;
+    }
   } finally {
     db.close();
     rmSync(dir, { recursive: true, force: true });

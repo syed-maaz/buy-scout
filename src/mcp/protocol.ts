@@ -12,8 +12,15 @@ import {
   type ListingOutcome,
 } from "../db/index.js";
 import { evaluateCar, type CarEvaluation } from "../domain/cars/evaluate.js";
+import { analyzeListing } from "../intelligence/analyst.js";
+import { researchListing } from "../intelligence/research.js";
+import { upsertListingAnalysis, upsertListingResearch } from "../db/index.js";
 import { checkHealth } from "../core/health.js";
 import type { NormalisedListing } from "../core/types.js";
+import { getGenericListing } from "../db/generic.js";
+import { briefForCategory, candidatesForCategory } from "../domain/generic/service.js";
+import { getCategoryPack } from "../domain/categories/registry.js";
+import type { CategoryId } from "../domain/categories/types.js";
 
 type JsonRpcId = string | number;
 
@@ -96,6 +103,55 @@ export const TOOLS: ToolDefinition[] = [
     },
   },
   {
+    name: "list_generic_candidates",
+    description: "Return the ranked generic-category shortlist (for example bicycle). Read-only.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        category: { type: "string", enum: ["car", "bicycle"] },
+        limit: { type: "integer", minimum: 1, maximum: 100 },
+      },
+      required: ["category"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "get_generic_listing",
+    description: "Return one generic listing and its rule evaluation. Read-only.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        category: { type: "string", enum: ["car", "bicycle"] },
+        source: { type: "string" },
+        externalId: { type: "string" },
+      },
+      required: ["category", "source", "externalId"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "compare_candidates",
+    description: "Compare two to ten car candidates side by side using deterministic evaluations. Read-only.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        items: {
+          type: "array",
+          minItems: 2,
+          maxItems: 10,
+          items: {
+            type: "object",
+            properties: { source: { type: "string" }, externalId: { type: "string" } },
+            required: ["source", "externalId"],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["items"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "evaluate_listing",
     description: "Return the deterministic rule evaluation for one listing. Read-only.",
     inputSchema: {
@@ -130,6 +186,42 @@ export const WRITE_TOOLS: ToolDefinition[] = [
         note: { type: "string" },
       },
       required: ["source", "externalId", "action"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "run_fetch",
+    description:
+      "Run the local fetch pipeline for one source (bounded pages). Write tool: requires BUY_SCOUT_MCP_ALLOW_WRITE=1.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        source: { type: "string", enum: ["autoscout24", "kleinanzeigen", "autouncle", "mobile_de"] },
+        pages: { type: "integer", minimum: 1, maximum: 3 },
+      },
+      required: ["source"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "analyze_listing",
+    description:
+      "Generate or refresh the LLM analysis for one car listing. Write tool: requires BUY_SCOUT_MCP_ALLOW_WRITE=1.",
+    inputSchema: {
+      type: "object",
+      properties: { source: { type: "string" }, externalId: { type: "string" } },
+      required: ["source", "externalId"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "research_listing",
+    description:
+      "Generate or refresh deep research for one car listing. Write tool: requires BUY_SCOUT_MCP_ALLOW_WRITE=1.",
+    inputSchema: {
+      type: "object",
+      properties: { source: { type: "string" }, externalId: { type: "string" } },
+      required: ["source", "externalId"],
       additionalProperties: false,
     },
   },
@@ -282,6 +374,95 @@ function listingResult(listing: NormalisedListing, evaluation: CarEvaluation) {
   };
 }
 
+const ASYNC_WRITE_TOOL_NAMES: ReadonlySet<string> = new Set(["run_fetch", "analyze_listing", "research_listing"]);
+
+function toolResult(data: unknown, isError = false): { content: Array<{ type: "text"; text: string }>; structuredContent: Record<string, unknown>; isError: boolean } {
+  return {
+    content: [{ type: "text", text: isError ? String(data) : JSON.stringify(data, null, 2) }],
+    structuredContent: (isError ? {} : data) as Record<string, unknown>,
+    isError,
+  };
+}
+
+async function callAsyncWriteTool(
+  db: Db,
+  name: string,
+  args: Record<string, unknown>,
+): Promise<unknown> {
+  if (name === "run_fetch") {
+    const source = requireString(args, "source");
+    const pages = Math.min(3, Math.max(1, Number(args.pages ?? 1)));
+    rejectUnknownArgs(args, ["source", "pages"]);
+    const { execFile } = await import("node:child_process");
+    const { promisify } = await import("node:util");
+    const run = promisify(execFile);
+    const result = await run("npm", ["run", "--silent", "fetch:as24", "--", "--pages", String(pages), "--source", source], {
+      cwd: process.cwd(),
+      timeout: 180_000,
+      maxBuffer: 2 * 1024 * 1024,
+    });
+    return { ok: true, source, pages, output: String(result.stdout).slice(-4000) };
+  }
+  const { source, externalId } = requireExistingListing(db, args);
+  rejectUnknownArgs(args, ["source", "externalId"]);
+  const listing = findListing(db, source, externalId);
+  if (!listing) throw new Error("listing not found");
+  const { brief } = getActiveCriteria(db);
+  const evaluation = evaluateCar(brief, listing);
+  if (name === "analyze_listing") {
+    const analysis = await analyzeListing(listing, evaluation);
+    upsertListingAnalysis(db, {
+      source,
+      externalId,
+      model: analysis.model,
+      analysisJson: JSON.stringify({ analysis }),
+      createdAt: analysis.generatedAt,
+    });
+    return { ok: true, analysis };
+  }
+  if (name === "research_listing") {
+    const research = await researchListing(listing, evaluation);
+    upsertListingResearch(db, {
+      source,
+      externalId,
+      model: research.model,
+      basis: research.researchBasis,
+      researchJson: JSON.stringify(research),
+      createdAt: research.generatedAt,
+    });
+    return { ok: true, research };
+  }
+  throw new Error(`unknown async tool: ${name}`);
+}
+
+export async function handleRequestAsync(
+  db: Db,
+  request: JsonRpcRequest,
+): Promise<JsonRpcResponse | null> {
+  const params = (request.params ?? {}) as { name?: unknown };
+  const name = typeof params.name === "string" ? params.name : "";
+  if (request.method !== "tools/call" || !ASYNC_WRITE_TOOL_NAMES.has(name)) {
+    return handleRequest(db, request);
+  }
+  try {
+    if (!writeToolsEnabled()) {
+      throw new Error(`tool is disabled: ${name} (set ${WRITE_TOOLS_FLAG}=1 to enable write tools)`);
+    }
+    const args = (request.params as { arguments?: Record<string, unknown> }).arguments ?? {};
+    return {
+      jsonrpc: "2.0",
+      id: request.id ?? null,
+      result: toolResult(await callAsyncWriteTool(db, name, args)),
+    };
+  } catch (error) {
+    return {
+      jsonrpc: "2.0",
+      id: request.id ?? null,
+      result: toolResult(error instanceof Error ? error.message : String(error), true),
+    };
+  }
+}
+
 function callTool(
   db: Db,
   name: string,
@@ -319,6 +500,40 @@ function callTool(
       .slice(0, limit)
       .map(({ listing, evaluation }) => listingResult(listing, evaluation));
     return { count: items.length, items };
+  }
+  if (name === "list_generic_candidates") {
+    const category = args.category;
+    if (category !== "car" && category !== "bicycle") throw new Error("category must be car or bicycle");
+    const limit = Math.min(100, Math.max(1, Number(args.limit ?? 20)));
+    const items = candidatesForCategory(db, category as CategoryId).slice(0, limit);
+    return { category, brief: briefForCategory(db, category as CategoryId), count: items.length, items };
+  }
+  if (name === "get_generic_listing") {
+    const category = args.category;
+    if (category !== "car" && category !== "bicycle") throw new Error("category must be car or bicycle");
+    const source = requireString(args, "source");
+    const externalId = requireString(args, "externalId");
+    const listing = getGenericListing(db, category as CategoryId, source, externalId);
+    if (!listing) throw new Error("generic listing not found");
+    const brief = briefForCategory(db, category as CategoryId);
+    return { listing, evaluation: getCategoryPack(category as CategoryId).evaluate(brief, listing) };
+  }
+  if (name === "compare_candidates") {
+    const items = args.items;
+    if (!Array.isArray(items) || items.length < 2 || items.length > 10) {
+      throw new Error("items must contain between 2 and 10 candidates");
+    }
+    const { brief } = getActiveCriteria(db);
+    return {
+      items: items.map((entry) => {
+        if (typeof entry !== "object" || entry === null) throw new Error("each item must be an object");
+        const source = requireString(entry as Record<string, unknown>, "source");
+        const externalId = requireString(entry as Record<string, unknown>, "externalId");
+        const listing = findListing(db, source, externalId);
+        if (!listing) throw new Error(`listing not found: ${source}:${externalId}`);
+        return listingResult(listing, evaluate(listing, brief));
+      }),
+    };
   }
   if (name === "get_listing" || name === "evaluate_listing") {
     const source = requireString(args, "source");

@@ -73,11 +73,11 @@ test("openDb versions the schema and keeps it on reopen", () => {
   try {
     const first = openDb(join(dir, "test.db"));
     const version = (first.prepare("PRAGMA user_version").get() as { user_version: number }).user_version;
-    assert.equal(version, 4);
+    assert.equal(version, 5);
     assert.equal((first.prepare("PRAGMA busy_timeout").get() as { timeout: number }).timeout, 5000);
     first.close();
     const second = openDb(join(dir, "test.db"));
-    assert.equal((second.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 4);
+    assert.equal((second.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 5);
     second.close();
   } finally {
     rmSync(dir, { recursive: true, force: true });

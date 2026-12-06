@@ -20,11 +20,14 @@ test("MCP initialize and tools/list expose read-only tools", () => {
     const list = handleRequest(db, { jsonrpc: "2.0", id: 2, method: "tools/list" });
     const tools = (list?.result as { tools: Array<{ name: string }> }).tools;
     assert.deepEqual(tools.map((tool) => tool.name).sort(), [
+      "compare_candidates",
       "evaluate_listing",
+      "get_generic_listing",
       "get_listing",
       "get_search_brief",
       "health",
       "list_candidates",
+      "list_generic_candidates",
     ]);
   } finally {
     db.close();

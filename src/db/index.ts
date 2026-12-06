@@ -6,7 +6,7 @@ import type { NormalisedListing, SearchBrief } from "../core/types.js";
 import { briefToJson, defaultBrief, parseBriefJson } from "../core/brief.js";
 
 const schemaPath = fileURLToPath(new URL("./schema.sql", import.meta.url));
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 
 export type Db = DatabaseSync;
 

@@ -46,24 +46,26 @@ SQLite directly and will **not** let the model bypass rule vetoes.
 |---|---|---|---|
 | `health` | read | **implemented** | Source registry, database health and active criteria version |
 | `get_search_brief` | read | **implemented** | Active buying brief and stored versions |
-| `list_candidates` | read | **implemented** | Ranked shortlist with verdict, score and reasons |
-| `get_listing` | read | **implemented** | Normalised listing, evaluation, analysis, Laya and research |
-| `evaluate_listing` | read | **implemented** | Deterministic evaluation for one `(source, externalId)` |
-| `search_brief` | read/write | planned | Create or update the structured buying brief |
-| `run_fetch` | write | planned | Fetch matching listings from enabled sources |
-| `fetch_status` | read | planned | Poll a fetch job |
-| `analyze_listing` | write | planned | Generate or refresh the LLM analysis for one listing |
-| `research_listing` | write | planned | Generate or refresh deep research for one listing |
-| `compare_candidates` | read | planned | Side-by-side comparison of two or more listings |
+| `list_candidates` | read | **implemented** | Ranked car shortlist with verdict, score and reasons |
+| `get_listing` | read | **implemented** | Normalised car listing, evaluation, analysis, Laya and research |
+| `evaluate_listing` | read | **implemented** | Deterministic evaluation for one car `(source, externalId)` |
+| `list_generic_candidates` | read | **implemented** | Ranked bicycle/generic shortlist |
+| `get_generic_listing` | read | **implemented** | One generic listing + rule evaluation |
+| `compare_candidates` | read | **implemented** | Side-by-side comparison for 2–10 car candidates |
 | `record_action` | write | **implemented, opt-in** | Save inspect / watch / skip |
 | `record_outcome` | write | **implemented, opt-in** | Record bought / sold / rejected / inspection failed |
+| `run_fetch` | write | **implemented, opt-in** | Run one bounded source fetch |
+| `analyze_listing` | write | **implemented, opt-in** | Generate or refresh LLM analysis for one car |
+| `research_listing` | write | **implemented, opt-in** | Generate or refresh deep research for one car |
+| `search_brief` | read/write | planned | Create or update the structured buying brief |
+| `fetch_status` | read | planned | Poll a fetch job |
 | `import_listing_url` | write | planned | Import one listing URL |
 
 Read-only tools are exposed by default. Write tools are opt-in via server configuration:
 
 ```text
-BUY_SCOUT_MCP_ALLOW_WRITE=0   # default; 1 enables record_action/record_outcome
-BUY_SCOUT_MCP_ALLOW_FETCH=0   # default; not implemented yet
+BUY_SCOUT_MCP_ALLOW_WRITE=0   # default; 1 enables writes, fetch, analysis and research
+BUY_SCOUT_MCP_ALLOW_FETCH=0   # reserved; run_fetch is covered by ALLOW_WRITE
 ```
 
 ## Schemas

@@ -193,28 +193,24 @@ A **read-only MCP server** is included as the first Phase 2 slice. It exposes th
 tools rather than exposing SQLite directly:
 
 ```text
-health                source health, counts and active criteria version
-get_search_brief      active buying brief and stored versions
-list_candidates       ranked shortlist with rule evidence
-get_listing           listing, evaluation, analysis, Laya and research
-evaluate_listing      deterministic evaluation for one listing
+health                  source health, counts and active criteria version
+get_search_brief        active buying brief and stored versions
+list_candidates         ranked car shortlist with rule evidence
+get_listing             car listing, evaluation, analysis, Laya and research
+evaluate_listing        deterministic evaluation for one car
+list_generic_candidates ranked bicycle/generic shortlist
+get_generic_listing     one generic listing + evaluation
+compare_candidates      side-by-side comparison
 ```
 
-Opt-in write tools are implemented:
+Opt-in tools require `BUY_SCOUT_MCP_ALLOW_WRITE=1`; the default server remains read-only:
 
 ```text
-record_action         inspect / watch / skip
-record_outcome        bought / sold / rejected / inspection failed
-```
-
-They require `BUY_SCOUT_MCP_ALLOW_WRITE=1`; the default server remains read-only.
-Fetch, analysis, research and comparison tools are still planned:
-
-```text
-run_fetch             fetch matching listings from enabled sources
-analyze_listing       optional LLM analysis for one listing
-research_listing      optional deep research for one listing
-compare_candidates    side-by-side comparison
+record_action           inspect / watch / skip
+record_outcome          bought / sold / rejected / inspection failed
+run_fetch               one bounded source fetch
+analyze_listing         LLM analysis for one car
+research_listing        deep research for one car
 ```
 
 Run it with:
@@ -291,7 +287,12 @@ npm run import:url -- --url "https://www.kleinanzeigen.de/s-anzeige/..."
 npm run import:leads -- --dir ./data/emails
 npm run onboard -- --category bicycle --zip 69168 --radius 50 --purchase 800 --reserve 150
 npm run bicycle:demo
+npm run import:generic -- --category bicycle --file fixtures/bicycle-sample.json
+npm run schedule -- --spec '{"frequency":"weekly","time":"09:00","weekdays":[1,4],"timezone":"Europe/Berlin"}' --dry-run
 ```
+
+The first-run browser flow is at `http://127.0.0.1:8124/onboarding`. The bicycle source
+assessment (manual import first) is in [docs/SOURCES-BICYCLE.md](./docs/SOURCES-BICYCLE.md).
 
 The default example brief is a German family-car search: **€7,000 car budget, €800
 reserve, 200 km radius**. It is a starting point, not a hard-coded product limit.

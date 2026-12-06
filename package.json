@@ -32,7 +32,9 @@
     "laya:classify": "tsx src/cli/laya-classify.ts",
     "mcp": "tsx src/mcp/server.ts",
     "onboard": "tsx src/cli/onboard.ts",
-    "bicycle:demo": "tsx src/cli/bicycle-demo.ts"
+    "bicycle:demo": "tsx src/cli/bicycle-demo.ts",
+    "import:generic": "tsx src/cli/import-generic.ts",
+    "schedule": "tsx src/cli/schedule.ts"
   },
   "dependencies": {
     "@receptron/laya": "^0.2.0",

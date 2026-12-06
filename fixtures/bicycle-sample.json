@@ -1,0 +1,25 @@
+{
+  "source": "manual",
+  "externalId": "bicycle-sample-1",
+  "url": "https://example.invalid/bicycles/sample-1",
+  "title": "Trekking bicycle 28 inch with disc brakes",
+  "priceEur": 450,
+  "currency": "EUR",
+  "city": "Freiburg",
+  "zip": "79098",
+  "distanceKm": 8,
+  "description": "Well maintained trekking bike with a 54 cm aluminium frame, 28 inch wheels and disc brakes.",
+  "attributes": {
+    "type": "trekking",
+    "frameSizeCm": 54,
+    "wheelSizeInch": 28,
+    "brakes": "disc",
+    "condition": "used",
+    "damaged": false,
+    "brand": "Velo City",
+    "frameMaterial": "aluminium",
+    "drivetrain": "Shimano Deore 27-speed"
+  },
+  "firstSeenAt": "2026-12-06T00:00:00.000Z",
+  "lastSeenAt": "2026-12-06T00:00:00.000Z"
+}
