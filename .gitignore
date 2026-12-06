@@ -21,3 +21,6 @@ reviews/
 # Local screenshots and exports
 *.png
 *.jpg
+
+# Accidental SQLite database path
+/:memory:

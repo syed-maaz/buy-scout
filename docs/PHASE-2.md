@@ -282,7 +282,7 @@ The MCP layer is a client of the same core services, not a second implementation
 - [x] secret scanning + push protection enabled
 - [x] Dependabot alerts/security updates enabled
 - [x] dependency audits clean
-- [x] 173 tests passing
+- [x] 174 tests passing
 
 ### Not achieved yet
 

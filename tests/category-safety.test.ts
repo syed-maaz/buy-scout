@@ -34,6 +34,28 @@ test("unknown bicycle hard criteria are validation errors, not 'any'", () => {
   assert.throws(() => bicycleBrief({ type: "e-bike" }), /invalid brief criterion|Invalid onboarding/i);
 });
 
+test("unknown hard keys are rejected and cannot widen a gate", () => {
+  const errors = validateOnboardingAnswers({
+    category: "bicycle",
+    zip: "69168",
+    radiusKm: 50,
+    purchaseMaxEur: 800,
+    reserveEur: 150,
+    hard: { tipe: "trekking", frameSizeCm: 54, wheelSizeInch: 28, brakes: "disc", condition: "used" },
+  });
+  assert.ok(errors.some((error) => error.includes('unknown hard criterion "tipe"')));
+
+  const carErrors = validateOnboardingAnswers({
+    category: "car",
+    zip: "69168",
+    radiusKm: 200,
+    purchaseMaxEur: 7000,
+    reserveEur: 800,
+    hard: { minSeat: 7 },
+  });
+  assert.ok(carErrors.some((error) => error.includes('unknown hard criterion "minSeat"')));
+});
+
 test("an invalid brief cannot silently pass evaluation", () => {
   const brief = { ...bicycleBrief(), hard: { ...bicycleBrief().hard, type: "e-bike" } };
   const result = bicyclePack.evaluate(brief, bicycleFixture());

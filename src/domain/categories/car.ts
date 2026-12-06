@@ -89,8 +89,22 @@ function evaluate(brief: BuyingBrief, listing: AnyListing, now = new Date()): Ge
   };
 }
 
+const ALLOWED_CAR_HARD_KEYS = new Set([
+  "minSeats",
+  "minDoors",
+  "minFirstRegistrationYear",
+  "maxMileageKm",
+  "fuel",
+  "transmission",
+  "excludeDamaged",
+  "excludeCommercialOnly",
+]);
+
 export function validateCarHard(hard: Record<string, unknown>): string[] {
   const errors: string[] = [];
+  for (const key of Object.keys(hard)) {
+    if (!ALLOWED_CAR_HARD_KEYS.has(key)) errors.push(`unknown hard criterion "${key}"`);
+  }
   const intAtLeast = (key: string, minimum: number): void => {
     const value = hard[key];
     if (value === undefined || value === null) return;

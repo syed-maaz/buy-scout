@@ -223,8 +223,13 @@ function optionalCriterion(value: unknown): boolean {
  * Validates the category-specific hard object. Unknown values are errors, not
  * "any": a typo must never widen a hard gate.
  */
+const ALLOWED_HARD_KEYS = new Set(["type", "frameSizeCm", "wheelSizeInch", "brakes", "condition"]);
+
 export function validateBicycleHard(hard: Record<string, unknown>): string[] {
   const errors: string[] = [];
+  for (const key of Object.keys(hard)) {
+    if (!ALLOWED_HARD_KEYS.has(key)) errors.push(`unknown hard criterion "${key}"`);
+  }
 
   if (!optionalCriterion(hard.type) && hard.type !== "any" && normaliseType(hard.type) === null) {
     errors.push("type must be any, city, trekking, road, mountain or cargo");
