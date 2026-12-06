@@ -9,9 +9,9 @@ Inserate in ein gemeinsames Datenmodell, wendet deterministische Familien- und
 Budgettregeln an, sortiert die Ergebnisse und ergänzt eine optionale KI-Analyse. Alles läuft
 auf dem eigenen Rechner. Inserate, Entscheidungen und Zugangsdaten bleiben lokal.
 
-> **Status:** früher öffentlicher Prototyp. Die Fahrzeug-Domäne funktioniert; die
-> generische Engine und die restlichen MCP-Schreib-/Fetch-Werkzeuge sind die nächsten
-> Meilensteine. Ein rein lesender MCP-Server ist bereits enthalten.
+> **Status:** Phase-II-MVP ist öffentlich. Autos und ein Fahrrad-Proof teilen eine
+> kategorieunabhängige Engine; ein lokaler MCP-Server bietet Lese- und opt-in
+> Schreib-/Fetch-/Analyse-Werkzeuge.
 >
 > **Lizenz:** MIT. **Sprache:** [English](./README.md) | Deutsch
 >
@@ -52,8 +52,8 @@ von den Fahrzeugregeln getrennt, damit später weitere Kategorien folgen können
 
 **Automatisierung ist das Ziel:** Ein geplanter Lauf soll Angebote abrufen, bewerten,
 erklären und die besten Optionen anzeigen, ohne dass man die Suche jeden Tag neu aufbauen
-muss. Die Bausteine dafür sind vorhanden; Zeitplanung und die MCP-Schnittstelle sind die
-nächsten Schritte.
+muss. Die Bausteine, ein kategorieunabhängiger Onboarding-Flow, ein Fahrrad-Proof sowie
+eine opt-in-lokale Scheduler-/MCP-Schnittstelle sind vorhanden.
 
 ---
 
@@ -73,7 +73,7 @@ nächsten Schritte.
 | Lokale KI | Laya für beratende Triage |
 | Remote-KI | optionaler OpenAI-kompatibler LLM-Endpunkt (`LLM_*`) |
 | Speicher | SQLite (WAL), Roh-Snapshots, Preisverlauf, Entscheidungen, Ergebnisse |
-| MCP | **nur Design**, noch nicht implementiert |
+| MCP | Nur-Lese-Werkzeuge + opt-in Schreiben/Fetch/Analyse/Recherche |
 
 ---
 
@@ -243,7 +243,7 @@ Zugangsdaten aus dem Modellkontext heraus. Design: **[docs/MCP.md](./docs/MCP.md
 
 - Kategorie-Vertrag aus dem Fahrzeug-Pack herauslösen
 - eine zweite Kategorie ergänzen, um die Abstraktion zu beweisen
-- MCP-Server und Tool-Schemas ergänzen
+- MCP-Client-Beispiele und Hosted-Integration ergänzen
 - geplante Läufe und Benachrichtigungen
 - konfigurierbare Score-Profile und Nachweispflichten
 - Importe für gespeicherte Suchen, E-Mail-Alerts und CSV/JSON

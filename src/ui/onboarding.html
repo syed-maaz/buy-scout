@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
   <title>buy-scout — set up a search</title>
   <style>
     :root { --bg:#0b0f14; --panel:#141a22; --line:#2a3748; --text:#e8eef6; --muted:#9aa9bd; --accent:#60a5fa; --good:#15803d; --bad:#b91c1c; }
@@ -66,6 +67,9 @@
     <label>Sources (comma separated; manual is available)
       <input id="sources" name="sources" value="manual" />
     </label>
+    <label>Schedule (optional; leave empty for manual, or enter a cron expression)
+      <input id="schedule" name="schedule" placeholder="0 9 * * 1,4" />
+    </label>
     <button type="submit">Create brief</button>
   </form>
 
@@ -121,6 +125,7 @@ $('briefForm').addEventListener('submit', async (event) => {
       reserveEur: Number($('reserveEur').value),
       keywords: $('keywords').value.split(',').map((x) => x.trim()).filter(Boolean),
       sources: $('sources').value.split(',').map((x) => x.trim()).filter(Boolean),
+      schedule: $('schedule').value.trim() || null,
       hard: parseJson($('hard').value, 'Hard criteria'),
     };
     const res = await fetch('/api/generic/brief', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({ answers }) });

@@ -7,9 +7,9 @@ several marketplaces, normalises the listings into one model, applies determinis
 and budget rules, ranks the result, and adds an optional LLM/AI analysis layer. It runs on
 your own machine. Listings, decisions and credentials stay local.
 
-> **Status:** early public prototype. The car domain works; the generic engine and the
-> remaining MCP write/fetch tools are the next milestones. A read-only MCP server is now
-> included. See [Roadmap](#roadmap) and [docs/MCP.md](./docs/MCP.md).
+> **Status:** Phase II MVP is public. Cars and a bicycle proof share one category-neutral
+> engine; a local MCP server exposes read and opt-in write/fetch/analysis tools. See
+> [Roadmap](#roadmap) and [docs/MCP.md](./docs/MCP.md).
 >
 > **License:** MIT. **Language:** English | [Deutsch](./README.de.md)
 >
@@ -49,7 +49,8 @@ the car rules so other categories can be added later.
 
 **Automation is the destination:** a scheduled run should fetch, evaluate, explain and
 surface the best options without a human rebuilding the search every day. The current
-build already has the batch pieces; scheduling and the MCP interface are the next steps.
+build has the batch pieces, a category-neutral onboarding flow, a bicycle proof and an
+opt-in local scheduler/MCP surface.
 
 ---
 
@@ -69,7 +70,7 @@ build already has the batch pieces; scheduling and the MCP interface are the nex
 | Local AI | Laya for advisory triage |
 | Remote AI | optional OpenAI-compatible LLM (`LLM_*`) for analysis and research |
 | Storage | SQLite (WAL), raw snapshots, price history, decisions, outcomes |
-| MCP | **design only**, not implemented |
+| MCP | read-only tools + opt-in write/fetch/analysis/research |
 
 ---
 
@@ -237,7 +238,7 @@ keeps credentials outside the model context. Full design: **[docs/MCP.md](./docs
 
 - extract the category contract from the car pack
 - add a second category pack to prove the abstraction
-- add the MCP server and tool schemas
+- expand the MCP client examples and hosted integration
 - add scheduled runs and notifications
 - add pluggable scoring profiles and evidence requirements
 - add importers for saved searches, email alerts and CSV/JSON

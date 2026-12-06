@@ -309,3 +309,100 @@ test("async analyze_listing works with opt-in and deterministic fallback", async
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("record_action supports a generic bicycle listing with category", async () => {
+  const { db, dir } = tempDb();
+  try {
+    const { saveGenericBrief, upsertGenericListing } = await import("../src/db/generic.js");
+    const { bicycleFixture } = await import("../src/domain/bicycle/manual.js");
+    const { buildOnboardingBrief } = await import("../src/onboarding/build.js");
+    const brief = buildOnboardingBrief({
+      category: "bicycle",
+      zip: "69168",
+      radiusKm: 50,
+      purchaseMaxEur: 800,
+      reserveEur: 150,
+      hard: { type: "trekking", frameSizeCm: 54, wheelSizeInch: 28, brakes: "disc", condition: "used" },
+      sources: ["manual"],
+    });
+    saveGenericBrief(db, brief);
+    const bike = bicycleFixture({ externalId: "bike-action" });
+    upsertGenericListing(db, "bicycle", bike);
+    const previous = process.env.BUY_SCOUT_MCP_ALLOW_WRITE;
+    process.env.BUY_SCOUT_MCP_ALLOW_WRITE = "1";
+    try {
+      const response = await handleRequestAsync(db, {
+        jsonrpc: "2.0",
+        id: 100,
+        method: "tools/call",
+        params: {
+          name: "record_action",
+          arguments: { category: "bicycle", source: bike.source, externalId: bike.externalId, action: "watch" },
+        },
+      });
+      const result = response?.result as CallResult;
+      assert.equal(result.isError, false);
+      assert.equal(result.structuredContent?.category, "bicycle");
+      assert.equal(latestUserActions(db).size, 1);
+    } finally {
+      if (previous === undefined) delete process.env.BUY_SCOUT_MCP_ALLOW_WRITE;
+      else process.env.BUY_SCOUT_MCP_ALLOW_WRITE = previous;
+    }
+  } finally {
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("run_fetch dry-run is opt-in and does not execute the pipeline", async () => {
+  const { db, dir } = tempDb();
+  try {
+    const previous = process.env.BUY_SCOUT_MCP_ALLOW_WRITE;
+    process.env.BUY_SCOUT_MCP_ALLOW_WRITE = "1";
+    try {
+      const response = await handleRequestAsync(db, {
+        jsonrpc: "2.0",
+        id: 101,
+        method: "tools/call",
+        params: { name: "run_fetch", arguments: { source: "autoscout24", pages: 1, dryRun: true } },
+      });
+      const result = response?.result as CallResult;
+      assert.equal(result.isError, false);
+      assert.equal(result.structuredContent?.dryRun, true);
+      assert.deepEqual((result.structuredContent as { args: string[] }).args.slice(-4), ["--pages", "1", "--source", "autoscout24"]);
+    } finally {
+      if (previous === undefined) delete process.env.BUY_SCOUT_MCP_ALLOW_WRITE;
+      else process.env.BUY_SCOUT_MCP_ALLOW_WRITE = previous;
+    }
+  } finally {
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("research_listing works opt-in with deterministic fallback", async () => {
+  const { db, dir } = tempDb();
+  try {
+    upsertListing(db, listing);
+    const previous = process.env.BUY_SCOUT_MCP_ALLOW_WRITE;
+    process.env.BUY_SCOUT_MCP_ALLOW_WRITE = "1";
+    try {
+      const response = await handleRequestAsync(db, {
+        jsonrpc: "2.0",
+        id: 102,
+        method: "tools/call",
+        params: { name: "research_listing", arguments: { source: listing.source, externalId: listing.externalId } },
+      });
+      const result = response?.result as CallResult;
+      assert.equal(result.isError, false);
+      assert.equal(result.structuredContent?.ok, true);
+      assert.ok(result.structuredContent?.research);
+    } finally {
+      if (previous === undefined) delete process.env.BUY_SCOUT_MCP_ALLOW_WRITE;
+      else process.env.BUY_SCOUT_MCP_ALLOW_WRITE = previous;
+    }
+  } finally {
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

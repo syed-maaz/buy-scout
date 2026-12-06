@@ -2,12 +2,12 @@
 
 > Phase II scope and decisions: [PHASE-2.md](./PHASE-2.md).
 
-> **Status: read-only server implemented; `record_action`/`record_outcome` are
-> opt-in. Fetch/analysis/research tools are design-only.**
+> **Status: read-only and opt-in write/fetch/analysis/research tools implemented.**
 >
-> `npm run --silent mcp` starts the Phase 2 read-only server. It exposes `health`,
-> `get_search_brief`, `list_candidates`, `get_listing` and `evaluate_listing`. The
-> write/fetch tools below are still planned and are not available yet.
+> `npm run --silent mcp` starts the Phase 2 server. Read tools include `health`,
+> `get_search_brief`, car and generic shortlists, `compare_candidates` and listing
+> evaluation. Opt-in write/fetch/analysis/research tools require
+> `BUY_SCOUT_MCP_ALLOW_WRITE=1`.
 
 ## Why MCP
 
@@ -53,7 +53,7 @@ SQLite directly and will **not** let the model bypass rule vetoes.
 | `get_generic_listing` | read | **implemented** | One generic listing + rule evaluation |
 | `compare_candidates` | read | **implemented** | Side-by-side comparison for 2–10 car candidates |
 | `record_action` | write | **implemented, opt-in** | Save inspect / watch / skip |
-| `record_outcome` | write | **implemented, opt-in** | Record bought / sold / rejected / inspection failed |
+| `record_outcome` | write | **implemented, opt-in, car only** | Record bought / sold / rejected / inspection failed |
 | `run_fetch` | write | **implemented, opt-in** | Run one bounded source fetch |
 | `analyze_listing` | write | **implemented, opt-in** | Generate or refresh LLM analysis for one car |
 | `research_listing` | write | **implemented, opt-in** | Generate or refresh deep research for one car |
@@ -102,7 +102,7 @@ record_outcome
 
 ## Generic category contract
 
-The car pack is the first implementation of a category contract. The planned shape is:
+The car pack is the first implementation of a category contract. The MVP shape is:
 
 ```text
 CategoryPack
@@ -141,13 +141,12 @@ actually generic. Until that exists, “generic” is a design goal, not a claim
 ## Delivery phases
 
 1. **Design review** — this document, tool schemas, threat model. ✅
-2. **Read-only server** — health, criteria, list, get, evaluate. ✅
-   (`compare` is still planned.)
-3. **Analysis tools** — analyze, research, with explicit write opt-in.
-4. **Decision tools** — action, save, outcome.
-5. **Fetch tools** — run fetch and poll status, opt-in.
-6. **Generic pack** — extract the contract and add a second category.
-7. **Client examples** — documented examples for Claude/Codex/other MCP clients.
+2. **Read-only server** — health, criteria, list, get, evaluate, compare, generic. ✅
+3. **Analysis tools** — analyze and research, write opt-in. ✅
+4. **Decision tools** — action and outcome, write opt-in. ✅
+5. **Fetch tools** — bounded `run_fetch`, write opt-in. ✅
+6. **Generic pack** — bicycle pack and generic storage/onboarding. ✅
+7. **Client examples and hosted integration** — next.
 
 ## Running the read-only server
 

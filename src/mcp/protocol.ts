@@ -180,6 +180,7 @@ export const WRITE_TOOLS: ToolDefinition[] = [
     inputSchema: {
       type: "object",
       properties: {
+        category: { type: "string", enum: ["car", "bicycle"] },
         source: { type: "string" },
         externalId: { type: "string" },
         action: { type: "string", enum: ["inspect", "watch", "skip"] },
@@ -198,6 +199,7 @@ export const WRITE_TOOLS: ToolDefinition[] = [
       properties: {
         source: { type: "string", enum: ["autoscout24", "kleinanzeigen", "autouncle", "mobile_de"] },
         pages: { type: "integer", minimum: 1, maximum: 3 },
+        dryRun: { type: "boolean" },
       },
       required: ["source"],
       additionalProperties: false,
@@ -233,6 +235,7 @@ export const WRITE_TOOLS: ToolDefinition[] = [
     inputSchema: {
       type: "object",
       properties: {
+        category: { type: "string", enum: ["car", "bicycle"] },
         source: { type: "string" },
         externalId: { type: "string" },
         outcome: {
@@ -294,6 +297,13 @@ function rejectUnknownArgs(args: Record<string, unknown>, allowed: readonly stri
   }
 }
 
+function categoryArg(args: Record<string, unknown>): "car" | "bicycle" | null {
+  const value = args.category;
+  if (value === undefined || value === null) return null;
+  if (value !== "car" && value !== "bicycle") throw new Error("category must be car or bicycle");
+  return value;
+}
+
 function requireExistingListing(
   db: Db,
   args: Record<string, unknown>,
@@ -318,17 +328,30 @@ const OUTCOMES: readonly ListingOutcome[] = [
 
 function callWriteTool(db: Db, name: string, args: Record<string, unknown>): unknown {
   if (name === "record_action") {
-    rejectUnknownArgs(args, ["source", "externalId", "action", "note"]);
+    rejectUnknownArgs(args, ["category", "source", "externalId", "action", "note"]);
     const action = requireEnum(args, "action", ACTIONS);
     const note = optionalString(args, "note");
-    const { source, externalId } = requireExistingListing(db, args);
+    const category = categoryArg(args);
+    const source = requireString(args, "source");
+    const externalId = requireString(args, "externalId");
+    if (category === "bicycle") {
+      if (!getGenericListing(db, category, source, externalId)) {
+        throw new Error(`generic listing not found: ${category}:${source}:${externalId}`);
+      }
+    } else {
+      requireExistingListing(db, args);
+    }
     recordUserAction(db, { source, externalId, action, note });
-    return { ok: true, source, externalId, action, note };
+    return { ok: true, category: category ?? "car", source, externalId, action, note };
   }
   if (name === "record_outcome") {
-    rejectUnknownArgs(args, ["source", "externalId", "outcome", "notes"]);
+    rejectUnknownArgs(args, ["category", "source", "externalId", "outcome", "notes"]);
     const outcome = requireEnum(args, "outcome", OUTCOMES);
     const notes = optionalString(args, "notes");
+    const category = categoryArg(args);
+    if (category === "bicycle") {
+      throw new Error("record_outcome currently supports car listings only");
+    }
     const { source, externalId } = requireExistingListing(db, args);
     const record = recordListingOutcome(db, { source, externalId, outcome, notes });
     if (!record) {
@@ -392,7 +415,9 @@ async function callAsyncWriteTool(
   if (name === "run_fetch") {
     const source = requireString(args, "source");
     const pages = Math.min(3, Math.max(1, Number(args.pages ?? 1)));
-    rejectUnknownArgs(args, ["source", "pages"]);
+    const dryRun = args.dryRun === true;
+    rejectUnknownArgs(args, ["source", "pages", "dryRun"]);
+    if (dryRun) return { ok: true, dryRun: true, source, pages, command: "npm", args: ["run", "--silent", "fetch:as24", "--", "--pages", String(pages), "--source", source] };
     const { execFile } = await import("node:child_process");
     const { promisify } = await import("node:util");
     const run = promisify(execFile);

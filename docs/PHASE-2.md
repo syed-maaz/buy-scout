@@ -227,7 +227,7 @@ The bicycle vertical slice is complete when:
 
 ## 6. MCP scope in Phase II
 
-Already shipped (read-only):
+Read-only:
 
 ```text
 health
@@ -235,19 +235,22 @@ get_search_brief
 list_candidates
 get_listing
 evaluate_listing
+list_generic_candidates
+get_generic_listing
+compare_candidates
 ```
 
-Planned, behind explicit opt-in:
+Behind explicit opt-in:
 
 ```text
-run_fetch / fetch_status
+run_fetch
 analyze_listing
 research_listing
-compare_candidates
 record_action
 record_outcome
-import_listing_url
 ```
+
+`fetch_status` and `import_listing_url` remain planned.
 
 Rules:
 
@@ -289,7 +292,7 @@ The MCP layer is a client of the same core services, not a second implementation
 - [x] secret scanning + push protection enabled
 - [x] Dependabot alerts/security updates enabled
 - [x] dependency audits clean
-- [x] 185 tests passing
+- [x] 188 tests passing
 
 ### Deferred beyond Phase II
 
@@ -299,6 +302,7 @@ These are intentionally deferred; none is required for the Phase II MVP acceptan
 - [ ] full `CategoryPack` decomposition (`normalise`, `hardGates`, `score`, `explain`,
       `research` are still collapsed into the evaluator)
 - [ ] notification delivery after a scheduled run
+- [ ] generic-category outcome recording
 - [ ] third category / broader generic proof
 
 This section is updated as work lands. Do not mark an item complete because code exists;
@@ -323,7 +327,8 @@ Phase II is done only when all of these are true:
 11. A `phase-2` tag and release exist.
 
 Current status: **1–11 are satisfied at the Phase II MVP level.** The deferred list above
-is explicitly outside this acceptance test.
+is explicitly outside this acceptance test. Criterion 8 now includes behavioural tests for
+`run_fetch` (dry-run), `research_listing`, `analyze_listing` and both decision writes.
 The bicycle proof uses a manual import path, not an automated marketplace adapter; that
 limitation is recorded in [SOURCES-BICYCLE.md](./SOURCES-BICYCLE.md).
 

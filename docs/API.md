@@ -461,7 +461,8 @@ npm run schedule -- --spec '...' --uninstall
 ```
 
 The default command is `npm run --silent daily`; pass `--command` to run another local
-pipeline. A manual schedule cannot be installed. No schedule is created by onboarding.
+pipeline. A manual schedule cannot be installed. Onboarding may store a schedule string,
+but it never installs a background job.
 
 ## CLI equivalents
 
