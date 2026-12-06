@@ -8,6 +8,10 @@ description: "buy-scout — Roadmap: POC status, acceptance criteria, P0/P1/P2 p
 
 # Roadmap
 
+> **Phase II is governed by [PHASE-2.md](./PHASE-2.md).** That document is the source of truth
+> for scope, decisions, stages and achieved/not-achieved status. This page is a historical
+> and detailed backlog.
+
 This page consolidates [Plan](./PLAN.md), [Acceptance Criteria](./ACCEPTANCE.md),
 [Backlog](./BACKLOG.md) and [Status](./STATUS.md) into one view, and separates two things
 that those documents sometimes blur: **what runs today** and **what needs a credential,

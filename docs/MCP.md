@@ -1,5 +1,7 @@
 # MCP design and roadmap
 
+> Phase II scope and decisions: [PHASE-2.md](./PHASE-2.md).
+
 > **Status: read-only server implemented; write/fetch tools are design-only.**
 >
 > `npm run --silent mcp` starts the Phase 2 read-only server. It exposes `health`,

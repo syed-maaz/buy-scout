@@ -12,6 +12,8 @@ your own machine. Listings, decisions and credentials stay local.
 > included. See [Roadmap](#roadmap) and [docs/MCP.md](./docs/MCP.md).
 >
 > **License:** MIT. **Language:** English | [Deutsch](./README.de.md)
+>
+> **Phase II source of truth:** [docs/PHASE-2.md](./docs/PHASE-2.md)
 
 ---
 
@@ -248,7 +250,9 @@ keeps credentials outside the model context. Full design: **[docs/MCP.md](./docs
 - public API with authentication and rate limits
 
 The roadmap is intentionally explicit: the current repository is an early prototype, not a
-finished product. See [docs/ROADMAP.md](./docs/ROADMAP.md) for the detailed work list.
+finished product. The canonical Phase II charter, decisions and achieved/not-achieved log
+are in **[docs/PHASE-2.md](./docs/PHASE-2.md)**. The older detailed work list remains in
+[docs/ROADMAP.md](./docs/ROADMAP.md).
 
 ---
 

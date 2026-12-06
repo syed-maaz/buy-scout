@@ -8,7 +8,8 @@ description: buy-scout — Status
 # buy-scout — Status
 
 **Snapshot:** generated state; run `npm run health` and `npm run eval` for current values
-**Milestone:** POC feature-complete (local prototype)
+**Milestone:** Phase II active — generic onboarding and bicycle proof
+**Source of truth:** [PHASE-2.md](./PHASE-2.md)
 **Overall:** usable for daily shortlisting; source access and labels remain the main external dependencies.
 
 ## Working

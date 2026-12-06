@@ -14,6 +14,8 @@ auf dem eigenen Rechner. Inserate, Entscheidungen und Zugangsdaten bleiben lokal
 > Meilensteine. Ein rein lesender MCP-Server ist bereits enthalten.
 >
 > **Lizenz:** MIT. **Sprache:** [English](./README.md) | Deutsch
+>
+> **Verbindliche Phase-II-Quelle:** [docs/PHASE-2.md](./docs/PHASE-2.md)
 
 ---
 
@@ -254,7 +256,9 @@ Zugangsdaten aus dem Modellkontext heraus. Design: **[docs/MCP.md](./docs/MCP.md
 - öffentliche API mit Authentifizierung und Rate Limits
 
 Der Fahrplan ist bewusst offen: Das Repository ist ein früher Prototyp, kein fertiges
-Produkt. Eine detaillierte Arbeitsliste steht in [docs/ROADMAP.md](./docs/ROADMAP.md).
+Produkt. Die verbindliche Phase-II-Charta mit Entscheidungen und erreichten/nicht erreichten
+Zielen steht in **[docs/PHASE-2.md](./docs/PHASE-2.md)**. Die ältere detaillierte Arbeitsliste
+steht in [docs/ROADMAP.md](./docs/ROADMAP.md).
 
 ---
 
