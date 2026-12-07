@@ -95,6 +95,55 @@ A user `watch` action is persisted and the card shows Undo, but the sidebar “w
 counter is based on the rule verdict `watch`, not the user action. The action works; the
 counter label is misleading.
 
+## Real-data validation
+
+### Real bicycle listing — PASS (manual path)
+
+Live source:
+`https://www.kleinanzeigen.de/s-fahrraeder/neuestem/k0c217`
+
+The page returned HTTP 200 and 27 parsed cards. A real listing was imported:
+
+```text
+Title:  KTM Fahrrad
+Price:  590 €
+City:   Mannheim (68307)
+URL:    https://www.kleinanzeigen.de/s-anzeige/ktm-fahrrad/3592699594-217-7974
+```
+
+Imported as a generic `bicycle` listing with only the facts actually present
+(`condition: used`, `brand: KTM`). It evaluated as:
+
+```text
+verdict:    watch
+score:      50.2
+confidence: 0.17
+distance:   25 km
+```
+
+This is the correct behaviour for incomplete real data: no invented frame size, wheel size or
+brake type; the listing stays out of `inspect` until those facts are known.
+
+### Real AutoScout24 fetch — BLOCKED in this environment
+
+The same AutoScout24 search URL returned:
+
+```text
+HTTP 200
+797 KB
+2.3 seconds via curl
+```
+
+But the application fetch command hung for more than 90 seconds, with no source output:
+
+```bash
+npm run fetch:as24 -- --source autoscout24 --pages 1 --no-details --delay 300
+```
+
+A broader fetch also ran past 180 seconds. This is a real source-pipeline issue to debug:
+the direct HTTP request works, so the failure is in the application fetch path (network
+client, adapter loop, or source execution), not simply AutoScout24 being offline.
+
 ## E2E verdict
 
 ```text
