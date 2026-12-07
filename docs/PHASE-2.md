@@ -381,7 +381,12 @@ These are intentionally unresolved; they are Phase II work:
 
 ---
 
-## 12. Working agreement
+## 12. Fresh-clone E2E validation
+
+The fresh-clone, browser-level validation and its gaps are recorded in
+[E2E-VALIDATION.md](./E2E-VALIDATION.md).
+
+## 13. Working agreement
 
 - This file is the source of truth for Phase II.
 - Every implementation PR updates the achieved/not-achieved table and, when needed, the

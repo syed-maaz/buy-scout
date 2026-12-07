@@ -310,6 +310,12 @@ data/
 
 ---
 
+## Validation
+
+A fresh-clone, browser-level validation of the Phase II flow is recorded in
+[docs/E2E-VALIDATION.md](./docs/E2E-VALIDATION.md). It documents what passed and the gaps
+that remain.
+
 ## Contributing
 
 This is currently a **solo-maintained project**. I am building it in public and I welcome
