@@ -310,6 +310,11 @@ data/
 
 ---
 
+## UI research
+
+The current UI audit, library comparison and proposed workbench redesign are in
+[docs/UI-RESEARCH.md](./docs/UI-RESEARCH.md).
+
 ## Validation
 
 A fresh-clone, browser-level validation of the Phase II flow is recorded in
