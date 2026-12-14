@@ -24,3 +24,6 @@ reviews/
 
 # Accidental SQLite database path
 /:memory:
+
+# Prototype photos are intentionally committed
+!web/public/images/*.jpg

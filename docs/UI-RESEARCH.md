@@ -239,7 +239,7 @@ Implemented in [`web/`](../web/README.md).
 - React 19 + Vite shell with 120 fake rows.
 - TanStack Table v9 (legacy adapter) + TanStack Virtual.
 - Three-pane workbench, compare tray, mobile filter sheet and inspector.
-- Measured at 1440×1000: **747 DOM nodes, 24 mounted rows, 1,000 px page height**.
+- Measured at 1440×1000: **~780 DOM nodes, 21–24 mounted rows, 1,000 px page height**.
 - Measured at 390×844: **no horizontal overflow**.
 - Still to do before production: real API data, URL state, shadcn/Base UI primitives,
   Playwright flows and the new v9 `useTable` feature API.
@@ -328,3 +328,57 @@ feature flag, then remove the legacy UI after Playwright parity.
 
 If the priority is **minimum dependencies and a server-rendered tool**, choose Option C
 (HTMX), but accept that compare, virtualization and the wizard will be more work.
+
+## 10. Independent design critique
+
+Requested model: **`muse-spark-1.3-contributor`** via OpenCode Go.
+
+Result: **HTTP 403 `RegionError` — “This model is not available in your country.”**
+The same region block applies to `muse-spark-1.2-contributor`. `beam-contributor` and
+`iceman-contributor-free` require a data-training opt-in that is not enabled for this
+account.
+
+A fallback critique was run with **`deepseek-v4-pro`**, using the rendered desktop
+prototype. It is not a Muse review and should not be presented as one.
+
+### Main critique
+
+- The virtualized ledger solves the performance failure, and the three-pane layout matches
+  the job.
+- The table still reads like a spreadsheet: score, distance, fit, evidence, source and
+  other columns have too similar weight; frame size, price, condition and seller trust
+  should dominate.
+- The filter rail still feels like a control room; secondary filters should move behind
+  “More filters”.
+- The comparison tray is too shallow; it needs actual deltas, not only selected names.
+- The score evidence is present but not persuasive enough without source/date/confidence.
+- Photos prove existence but are still posters; used-bike buyers need close-ups of the
+  drivetrain, frame welds, brake track, fork and serial number, with captions and defect
+  notes.
+- The mineral palette and type are distinctive, but the category feel is closer to an
+  editorial dashboard than a mechanical buying tool. Chartreuse is earned only if it stays
+  strictly the compare/selection signal.
+- The price sparkline implies a time series that one used listing usually does not have.
+
+### Changes made in response
+
+- Added local photo thumbnails to every row.
+- Added a full inspector hero photo, three-photo strip, photo count and full-screen photo
+  viewer.
+- Added listing facts: frame, wheel, brakes, condition, drive, seller type, posted date,
+  distance.
+- Added a seller-notes block.
+- Replaced the price sparkline with a comparable-price position band.
+- Added price and distance deltas to the compare tray.
+- Added mobile filter sheet and mobile inspector.
+- Kept chartreuse for selection and compare only.
+
+### Still open
+
+- Reduce or regroup table columns around frame size, price, condition and seller trust.
+- Move secondary filters behind “More filters”.
+- Replace the stock gallery with listing-photo close-ups and defect annotations.
+- Add source/date/confidence to evidence.
+- Make compare a real side-by-side matrix.
+- Decide whether the mechanical anchor should be rust/oxide, rubber, or another material
+  cue; the current palette is distinctive but still slightly editorial.

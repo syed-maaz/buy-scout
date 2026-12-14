@@ -31,23 +31,22 @@ function Score({ score, verdict }: { score: number; verdict: Verdict }) {
   );
 }
 
-function Sparkline({ values }: { values: number[] }) {
-  const width = 220;
-  const height = 54;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const span = max - min || 1;
-  const points = values
-    .map((value, index) => {
-      const x = (index / Math.max(1, values.length - 1)) * width;
-      const y = height - ((value - min) / span) * (height - 8) - 4;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(" ");
+function PriceBand({ candidate }: { candidate: Candidate }) {
+  const span = Math.max(1, candidate.marketHigh - candidate.marketLow);
+  const position = Math.min(100, Math.max(0, ((candidate.priceEur - candidate.marketLow) / span) * 100));
+  const below = Math.round(((candidate.marketHigh - candidate.priceEur) / span) * 100);
   return (
-    <svg className="sparkline" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Asking price across five observations">
-      <polyline points={points} fill="none" stroke="currentColor" strokeWidth="2" />
-    </svg>
+    <div className="price-band">
+      <div className="price-track" aria-hidden="true">
+        <span className="price-marker" style={{ left: `${position}%` }} />
+      </div>
+      <div className="price-labels">
+        <span>{eur.format(candidate.marketLow)}</span>
+        <strong>This listing {eur.format(candidate.priceEur)}</strong>
+        <span>{eur.format(candidate.marketHigh)}</span>
+      </div>
+      <p className="meta">About {below}% below the top of the comparable range.</p>
+    </div>
   );
 }
 
@@ -163,6 +162,20 @@ function CandidateTable({
       ),
     },
     {
+      id: "photo",
+      header: "",
+      size: 72,
+      cell: ({ row }) => (
+        <img
+          className="row-photo"
+          src={row.original.photo}
+          alt=""
+          loading="lazy"
+          onError={(event) => { event.currentTarget.style.visibility = "hidden"; }}
+        />
+      ),
+    },
+    {
       id: "score",
       accessorKey: "score",
       header: "Score",
@@ -244,11 +257,11 @@ function CandidateTable({
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => 58,
+    estimateSize: () => 76,
     overscan: 10,
   });
   const virtualRows = virtualizer.getVirtualItems();
-  const template = "36px 78px 86px minmax(220px,1fr) 76px 70px 110px 78px 92px";
+  const template = "36px 64px 72px 80px minmax(150px,1fr) 70px 64px 100px 72px 84px";
 
   return (
     <section className="candidate-panel" aria-label="Candidates">
@@ -328,8 +341,47 @@ function Inspector({ candidate }: { candidate: Candidate | null }) {
     );
   }
   const delta = candidate.priceHistory[0] - candidate.priceEur;
+  const [activePhoto, setActivePhoto] = useState(candidate.photo);
+  const [lightbox, setLightbox] = useState(false);
+  useEffect(() => setActivePhoto(candidate.photo), [candidate.id, candidate.photo]);
+  useEffect(() => {
+    if (!lightbox) return;
+    function close(event: KeyboardEvent): void {
+      if (event.key === "Escape") setLightbox(false);
+    }
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [lightbox]);
+  const activeIndex = Math.max(0, candidate.photos.indexOf(activePhoto));
   return (
     <aside className="inspector" aria-label="Candidate inspector">
+      <div className="photo-lead">
+        <button className="hero-button" onClick={() => setLightbox(true)} aria-label="Open larger listing photo">
+          <img className="hero-photo" src={activePhoto} alt={`${candidate.title} listing`} />
+          <span className="hero-count">Photo {activeIndex + 1} of {candidate.photos.length} · View larger</span>
+        </button>
+        <div className="photo-thumbs" aria-label="Listing photos">
+          {candidate.photos.map((photo, index) => (
+            <button
+              key={photo + index}
+              className={activePhoto === photo ? "photo-thumb active" : "photo-thumb"}
+              onClick={() => setActivePhoto(photo)}
+              aria-label={`Show photo ${index + 1}`}
+              aria-pressed={activePhoto === photo}
+            >
+              <img src={photo} alt="" loading="lazy" />
+              <span className="thumb-num">{index + 1}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      {lightbox && (
+        <div className="photo-lightbox" role="dialog" aria-modal="true" aria-label="Listing photo" onClick={() => setLightbox(false)}>
+          <img src={activePhoto} alt={`${candidate.title} listing, photo ${activeIndex + 1}`} onClick={(event) => event.stopPropagation()} />
+          <button className="button quiet" onClick={() => setLightbox(false)}>Close photo</button>
+        </div>
+      )}
+
       <div className="specimen-head">
         <div className="specimen-meta">
           <span>{candidate.id}</span>
@@ -337,6 +389,7 @@ function Inspector({ candidate }: { candidate: Candidate | null }) {
         </div>
         <h2>{candidate.title}</h2>
         <p>{candidate.subtitle}</p>
+        <p className="specimen-location">{candidate.city} · {candidate.posted} · {candidate.sellerType} seller</p>
         <div className="specimen-price">
           <strong>{eur.format(candidate.priceEur)}</strong>
           {delta > 0 && <span className="price-drop">↓ {eur.format(delta)} since first seen</span>}
@@ -347,6 +400,26 @@ function Inspector({ candidate }: { candidate: Candidate | null }) {
           <span className="chip">{Math.round(candidate.evidence * 100)}% evidence</span>
         </div>
       </div>
+
+      <section className="inspector-section specs">
+        <h3>Listing facts</h3>
+        <dl className="spec-grid">
+          <div><dt>Frame</dt><dd>{candidate.frameSizeCm ? `${candidate.frameSizeCm} cm` : "Not stated"}</dd></div>
+          <div><dt>Wheel</dt><dd>{candidate.wheelSize}</dd></div>
+          <div><dt>Brakes</dt><dd>{candidate.brakes === "unknown" ? "Not stated" : candidate.brakes}</dd></div>
+          <div><dt>Condition</dt><dd>{candidate.condition}</dd></div>
+          <div><dt>Drive</dt><dd>{candidate.drive}</dd></div>
+          <div><dt>Seller</dt><dd>{candidate.sellerType}</dd></div>
+          <div><dt>Posted</dt><dd>{candidate.posted}</dd></div>
+          <div><dt>Distance</dt><dd>{candidate.distanceKm} km</dd></div>
+        </dl>
+        <a className="text-link" href={candidate.listingUrl} target="_blank" rel="noreferrer">Browse source listings</a>
+      </section>
+
+      <section className="inspector-section">
+        <h3>Seller notes</h3>
+        <p className="seller-note">{candidate.description}</p>
+      </section>
 
       <section className="inspector-section">
         <h3>Why this verdict</h3>
@@ -360,9 +433,9 @@ function Inspector({ candidate }: { candidate: Candidate | null }) {
       </section>
 
       <section className="inspector-section">
-        <div className="section-title"><h3>Price signal</h3><span className="meta">5 observations</span></div>
-        <Sparkline values={candidate.priceHistory} />
-        <p className="meta">The asking price has moved {delta > 0 ? `down ${eur.format(delta)}` : "little"} since the first observation.</p>
+        <div className="section-title"><h3>Price position</h3><span className="meta">vs comparable listings</span></div>
+        <PriceBand candidate={candidate} />
+        {delta > 0 && <p className="meta">Asking price is down {eur.format(delta)} since first seen.</p>}
       </section>
 
       <section className="inspector-section">
@@ -392,6 +465,12 @@ function CompareTray({ selected, onClear, onRemove }: { selected: Candidate[]; o
             <button onClick={() => onRemove(candidate.id)} aria-label={`Remove ${candidate.title} from comparison`}>×</button>
           </span>
         ))}
+        {selected.length >= 2 && (
+          <span className="compare-summary">
+            {eur.format(Math.min(...selected.map((item) => item.priceEur)))}–{eur.format(Math.max(...selected.map((item) => item.priceEur)))}
+            <span>{Math.min(...selected.map((item) => item.distanceKm))}–{Math.max(...selected.map((item) => item.distanceKm))} km</span>
+          </span>
+        )}
       </div>
       <button className="button dark" disabled={selected.length < 2}>Compare {selected.length >= 2 ? selected.length : ""}</button>
       <button className="button quiet" onClick={onClear}>Clear</button>

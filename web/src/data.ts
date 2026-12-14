@@ -16,6 +16,17 @@ export interface Candidate {
   reason: string;
   priceHistory: number[];
   questions: string[];
+  photo: string;
+  photos: string[];
+  posted: string;
+  sellerType: "private" | "shop";
+  wheelSize: string;
+  drive: string;
+  listingUrl: string;
+  city: string;
+  description: string;
+  marketLow: number;
+  marketHigh: number;
 }
 
 const titles = [
@@ -34,6 +45,16 @@ const titles = [
 ];
 
 const sources: Candidate["source"][] = ["kleinanzeigen", "manual", "shop"];
+const photoIds = [1, 3, 4, 6, 7, 9, 10];
+const wheels = ["28\"", "28\"", "27.5\"", "28\"", "26\"", "28\""];
+const drives = ["Shimano Deore", "Bosch Performance", "Shimano Nexus", "Belt drive", "Yamaha PW", "Shimano Steps"];
+const cities = ["Freiburg", "Mannheim", "Heidelberg", "Karlsruhe", "Wiesloch", "Sinsheim"];
+const notes = [
+  "Regularly serviced, new chain and brake pads last spring. Selling because I switched to a smaller frame.",
+  "One owner, kept indoors. Battery health report available. Small paint chip on the top tube.",
+  "Recently tuned at a local shop. Comes with mudguards, rack and the original charger.",
+  "Light use on weekend rides. Cassette and chain replaced at 1,200 km. No accidents.",
+];
 const verdicts: Verdict[] = ["inspect", "inspect", "inspect", "ask", "watch", "reject"];
 
 function seeded(index: number): number {
@@ -73,5 +94,20 @@ export const candidates: Candidate[] = Array.from({ length: 120 }, (_, index) =>
       "When were the brake pads and chain last replaced?",
       "Is the battery health report available for this e-bike?",
     ],
+    photo: `/images/bike-${photoIds[index % photoIds.length]}.jpg`,
+    photos: [
+      `/images/bike-${photoIds[index % photoIds.length]}.jpg`,
+      `/images/bike-${photoIds[(index + 2) % photoIds.length]}.jpg`,
+      `/images/bike-${photoIds[(index + 4) % photoIds.length]}.jpg`,
+    ],
+    posted: `${1 + (index % 14)} days ago`,
+    sellerType: index % 3 === 0 ? "shop" : "private",
+    wheelSize: wheels[index % wheels.length],
+    drive: drives[index % drives.length],
+    listingUrl: "https://www.kleinanzeigen.de/s-fahrraeder/k0c217",
+    city: cities[index % cities.length],
+    description: notes[index % notes.length],
+    marketLow: Math.max(250, priceEur - 55 - Math.round(seeded(index + 5) * 45)),
+    marketHigh: priceEur + 70 + Math.round(seeded(index + 6) * 90),
   };
 });

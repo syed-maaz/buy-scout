@@ -32,8 +32,8 @@ npm --prefix web run build
 At 1440×1000 with 120 sample rows:
 
 ```text
-DOM nodes:       747
-Mounted rows:    24
+DOM nodes:       ~780
+Mounted rows:    21–24
 Page height:     1000 px (viewport height)
 Mobile overflow: none at 390 px
 ```
@@ -44,6 +44,7 @@ The old UI at the same viewport had 454 rendered cards, 16,760 nodes, 2,737 butt
 ## Deliberate scope
 
 - sample data, no API integration;
+- photos are Unsplash stock images for the prototype only; production uses listing photos;
 - no shadcn/Base UI yet; native controls plus custom CSS keep the prototype small;
 - TanStack Table v9 is used through its v8-compatibility adapter; the production migration
   should use the new `useTable` feature API;
