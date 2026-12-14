@@ -25,7 +25,7 @@ function VerdictBadge({ verdict }: { verdict: Verdict }) {
 function Score({ score, verdict }: { score: number; verdict: Verdict }) {
   return (
     <div className="score-cell">
-      <strong>{verdict === "reject" ? "—" : score.toFixed(1)}</strong>
+      <strong>{verdict === "reject" ? "—" : score.toFixed(0)}</strong>
       <span className="score-bar"><i style={{ width: `${verdict === "reject" ? 0 : score}%` }} /></span>
     </div>
   );
@@ -221,9 +221,10 @@ function CandidateTable({
       header: "Fit",
       size: 110,
       cell: ({ row }) => (
-        <div className="fit-cell">
+        <div className="fit-chips">
           <span>{row.original.frameSizeCm ? `${row.original.frameSizeCm} cm` : "size ?"}</span>
-          <small>{row.original.brakes === "unknown" ? "brakes ?" : `${row.original.brakes} · ${row.original.condition}`}</small>
+          <span>{row.original.brakes === "unknown" ? "brakes ?" : row.original.brakes}</span>
+          <span>{row.original.condition}</span>
         </div>
       ),
     },
@@ -239,7 +240,7 @@ function CandidateTable({
       accessorKey: "source",
       header: "Source",
       size: 92,
-      cell: ({ row }) => <span className="source">{row.original.source}</span>,
+      cell: ({ row }) => <span className={`source source-${row.original.source}`}>{row.original.source}</span>,
     },
   ], [compare, toggleCompare]);
 
@@ -261,7 +262,7 @@ function CandidateTable({
     overscan: 10,
   });
   const virtualRows = virtualizer.getVirtualItems();
-  const template = "36px 64px 72px 80px minmax(150px,1fr) 70px 64px 100px 72px 84px";
+  const template = "36px 64px 72px 80px minmax(150px,1fr) 70px 64px 100px 72px 94px";
 
   return (
     <section className="candidate-panel" aria-label="Candidates">
@@ -396,7 +397,7 @@ function Inspector({ candidate }: { candidate: Candidate | null }) {
         </div>
         <div className="specimen-badges">
           <VerdictBadge verdict={candidate.verdict} />
-          <span className="chip">Score {candidate.verdict === "reject" ? "—" : candidate.score.toFixed(1)}</span>
+          <span className="chip">Score {candidate.verdict === "reject" ? "—" : candidate.score.toFixed(0)}</span>
           <span className="chip">{Math.round(candidate.evidence * 100)}% evidence</span>
         </div>
       </div>
@@ -417,6 +418,12 @@ function Inspector({ candidate }: { candidate: Candidate | null }) {
       </section>
 
       <section className="inspector-section">
+        <div className="section-title"><h3>Price position</h3><span className="meta">vs comparable listings</span></div>
+        <PriceBand candidate={candidate} />
+        {delta > 0 && <p className="meta">Asking price is down {eur.format(delta)} since first seen.</p>}
+      </section>
+
+      <section className="inspector-section">
         <h3>Seller notes</h3>
         <p className="seller-note">{candidate.description}</p>
       </section>
@@ -430,12 +437,6 @@ function Inspector({ candidate }: { candidate: Candidate | null }) {
           <div><span>Price</span><i><b style={{ width: "64%" }} /></i><small>64%</small></div>
           <div><span>Evidence</span><i><b style={{ width: `${candidate.evidence * 100}%` }} /></i><small>{Math.round(candidate.evidence * 100)}%</small></div>
         </div>
-      </section>
-
-      <section className="inspector-section">
-        <div className="section-title"><h3>Price position</h3><span className="meta">vs comparable listings</span></div>
-        <PriceBand candidate={candidate} />
-        {delta > 0 && <p className="meta">Asking price is down {eur.format(delta)} since first seen.</p>}
       </section>
 
       <section className="inspector-section">

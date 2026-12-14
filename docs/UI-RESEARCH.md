@@ -329,56 +329,83 @@ feature flag, then remove the legacy UI after Playwright parity.
 If the priority is **minimum dependencies and a server-rendered tool**, choose Option C
 (HTMX), but accept that compare, virtualization and the wizard will be more work.
 
-## 10. Independent design critique
+## 10. Muse Spark 1.3 review
 
-Requested model: **`muse-spark-1.3-contributor`** via OpenCode Go.
+Model: **`muse-spark-1.3-contributor`** via OpenCode Go.
 
-Result: **HTTP 403 `RegionError` — “This model is not available in your country.”**
-The same region block applies to `muse-spark-1.2-contributor`. `beam-contributor` and
-`iceman-contributor-free` require a data-training opt-in that is not enabled for this
-account.
+The first attempt returned `403 RegionError`; a later retry succeeded on
+`https://opencode.ai/zen/go/v1/chat/completions`. The review below is from the exact model,
+not a fallback. A preliminary fallback review by `deepseek-v4-pro` was used while the
+region error was active; this section supersedes it.
 
-A fallback critique was run with **`deepseek-v4-pro`**, using the rendered desktop
-prototype. It is not a Muse review and should not be presented as one.
+### What it said was working
 
-### Main critique
+- The virtualized three-pane ledger fixes the old 454-card/16,760-node/102k-pixel failure.
+- The table restores scanning: photo, name, price, distance, fit and evidence in one sweep.
+- The inspector is the right structure: hero photo, gallery, price, facts, seller notes,
+  evidence.
+- The left rail respects hard gates.
 
-- The virtualized ledger solves the performance failure, and the three-pane layout matches
-  the job.
-- The table still reads like a spreadsheet: score, distance, fit, evidence, source and
-  other columns have too similar weight; frame size, price, condition and seller trust
-  should dominate.
-- The filter rail still feels like a control room; secondary filters should move behind
-  “More filters”.
-- The comparison tray is too shallow; it needs actual deltas, not only selected names.
-- The score evidence is present but not persuasive enough without source/date/confidence.
-- Photos prove existence but are still posters; used-bike buyers need close-ups of the
-  drivetrain, frame welds, brake track, fork and serial number, with captions and defect
-  notes.
-- The mineral palette and type are distinctive, but the category feel is closer to an
-  editorial dashboard than a mechanical buying tool. Chartreuse is earned only if it stays
-  strictly the compare/selection signal.
-- The price sparkline implies a time series that one used listing usually does not have.
+### Ranked problems
 
-### Changes made in response
+1. **False score precision.** `100.0`, `99.4`, `99.3`, `98.9` make eleven rows look
+   meaningfully different when they are not. The top pick is 49 km away at 709 € while a
+   row six places down is 3 km away at 564 €. The sort is not the buyer's sort.
+2. **Verdict semantics are mixed.** Ask is a question, Inspect is an action, Watch is a
+   bookmark, but all three are the same outline pill. The top row says Ask while the
+   inspector says “frame size or brake type is missing” — which one?
+3. **The fit cell is unreadable.** Size, brake type and condition are crammed into grey
+   microcopy. These are the three facts a used-bike buyer checks first.
+4. **Compare is undiscoverable.** The only affordance is a naked checkbox and a footer
+   line. The old compare promise is invisible until two boxes happen to be checked.
+5. **Trust is muted.** Source (marketplace, shop, manual) is the lowest-contrast text in
+   the row, although it is a scam/dealer/private signal.
+6. **Proof is below the fold.** The comparable-price band is the reason 709 € is plausible,
+   but it sits below seller prose.
+7. **Photos are still posters.** Thumbnails cannot show rust, cracks or drivetrain wear.
+   The hero/gallery direction is right, but it needs photo count, zoom, broken-photo and
+   one-photo-only states, plus close-ups and defect notes.
 
-- Added local photo thumbnails to every row.
-- Added a full inspector hero photo, three-photo strip, photo count and full-screen photo
-  viewer.
-- Added listing facts: frame, wheel, brakes, condition, drive, seller type, posted date,
-  distance.
-- Added a seller-notes block.
-- Replaced the price sparkline with a comparable-price position band.
-- Added price and distance deltas to the compare tray.
-- Added mobile filter sheet and mobile inspector.
-- Kept chartreuse for selection and compare only.
+### Identity
+
+The mineral palette, Newsreader and Plex Mono read as a ledger rather than SaaS. That is
+distinctive enough to keep. The chartreuse is **not earned as a full-row wash**; it should
+be reserved for compare/selection where it carries meaning. The category still needs one
+mechanical anchor (rust, rubber, oxide) rather than more editorial polish.
+
+### Five shippable changes
+
+1. Round scores to whole numbers and add a one-line reason.
+2. Replace Ask/Inspect/Watch pills with one next action plus a secondary menu.
+3. Split the fit cell into three chips: size, brakes, condition.
+4. Promote trust and proof: source/verified badge near the price; evidence and price band
+   above the fold.
+5. Make compare explicit: sticky “Compare (2)” bar with photo thumbnails, plus a
+   “Select top three” action.
+
+### Remove
+
+- Decimal scores.
+- Naked checkboxes without a label or count.
+- Muted source text.
+- Chartreuse on non-actionable rows.
+- The separate gallery strip; merge photo count into the listing header.
+- The duplicate below-fold price band.
+
+### Applied in response
+
+- Scores now render as whole numbers.
+- Fit is three visible chips.
+- Source has a coloured trust dot and more width.
+- Selection is a pale tint with a chartreuse edge; chartreuse is no longer a full-row wash.
+- Price position moved above seller notes and the verdict explanation.
+- Photo count, full-screen viewer and thumbnails are in place.
+- Compare tray shows price and distance ranges.
 
 ### Still open
 
-- Reduce or regroup table columns around frame size, price, condition and seller trust.
-- Move secondary filters behind “More filters”.
-- Replace the stock gallery with listing-photo close-ups and defect annotations.
+- Replace mixed verdict pills with a next-action model.
+- Make compare persistently discoverable.
+- Replace stock gallery images with listing close-ups and defect annotations.
 - Add source/date/confidence to evidence.
-- Make compare a real side-by-side matrix.
-- Decide whether the mechanical anchor should be rust/oxide, rubber, or another material
-  cue; the current palette is distinctive but still slightly editorial.
+- Add a real compare matrix.
