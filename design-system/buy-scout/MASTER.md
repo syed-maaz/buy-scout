@@ -1,233 +1,233 @@
-# Design System Master File
+# buy-scout Design System — Bench & Loupe
 
-> **LOGIC:** When building a specific page, first check `design-system/pages/[page-name].md`.
-> If that file exists, its rules **override** this Master file.
-> If not, strictly follow the rules below.
+> **Source of truth for the hybrid design implemented in [`web/`](../../web/README.md).**
+> Production UI is still the legacy car-first page; this system describes the new client.
+>
+> **Updated:** 2026-12-14
+> **Status:** prototype / UI-0
+> **Research:** [UI-RESEARCH.md](../../docs/UI-RESEARCH.md)
+> **Proposal:** [UI-PROPOSAL.md](../../docs/UI-PROPOSAL.md)
 
----
+When building a page, check `design-system/pages/` first. A page-level file overrides this
+master. No page files exist yet.
 
-**Project:** buy-scout
-**Generated:** 2026-10-29 13:20:26
-**Category:** Automotive/Car Dealership
-**Design Dials:** Variance 4/10 (Balanced / Modern) | Motion 2/10 (Subtle) | Density 7/10 (Standard)
+## 1. Product
 
----
+buy-scout is a local-first buying instrument for expensive used goods. The first two
+categories are family cars and bicycles. The user is a careful private buyer making a
+high-consequence decision, not an analyst monitoring a dashboard.
 
-## Global Rules
+The screen has one job: **decide which listing deserves inspection.**
 
-### Color Palette
+## 2. Principles
 
-| Role | Hex | CSS Variable |
-|------|-----|--------------|
-| Primary | `#1E293B` | `--color-primary` |
-| On Primary | `#FFFFFF` | `--color-on-primary` |
-| Secondary | `#334155` | `--color-secondary` |
-| On Secondary | `#FFFFFF` | `--color-on-secondary` |
-| Accent/CTA | `#DC2626` | `--color-accent` |
-| On Accent/CTA | `#FFFFFF` | `--color-on-accent` |
-| Background | `#F8FAFC` | `--color-background` |
-| Foreground | `#0F172A` | `--color-foreground` |
-| Card | `#FFFFFF` | `--color-card` |
-| Card Foreground | `#0F172A` | `--color-card-foreground` |
-| Muted | `#E9EDF1` | `--color-muted` |
-| Muted Foreground | `#475569` | `--color-muted-foreground` |
-| Border | `#E2E8F0` | `--color-border` |
-| Destructive | `#DC2626` | `--color-destructive` |
-| On Destructive | `#FFFFFF` | `--color-on-destructive` |
-| Ring | `#1E293B` | `--color-ring` |
+1. **Verdict first, proof second.** The deterministic verdict decides what gets attention.
+   The evidence explains it; it never outranks it.
+2. **The instrument clears, it does not scroll.** A 500-listing queue should feel like a
+   queue, not a 100,000px document.
+3. **Photos are evidence, not decoration.** The listing photo, count, viewer and notes are
+   part of the decision.
+4. **Calm surface, one signal.** The mineral canvas is quiet; chartreuse appears only for
+   compare/selection.
+5. **Category-neutral.** No bicycle-only or car-only layout. Labels, hard gates and fit
+   come from the category pack.
+6. **Plain language.** One verb per action. “Inspect”, “Ask”, “Watch”, “Reject”.
 
-**Color Notes:** Premium dark + action red
+## 3. Design dials
 
-### Typography
-
-- **Heading Font:** Outfit
-- **Body Font:** Rubik
-- **Mood:** startup, bold, modern, innovative, confident, dynamic
-- **Google Fonts:** [Outfit + Rubik](https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Rubik:wght@300;400;500;600;700&display=swap)
-
-**CSS Import:**
-```css
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Rubik:wght@300;400;500;600;700&display=swap');
+```text
+Variance  5/10  Purposeful, not experimental
+Motion    2/10  Feedback only; no decorative animation
+Density   8/10  High information density, fixed-height tickets
 ```
 
-### Spacing Variables
+## 4. Colour
 
-*Density: 7/10 — Standard*
+| Role | Hex | Token |
+|---|---|---|
+| Canvas | `#E6E9E3` | `--canvas` |
+| Surface | `#F7F8F3` | `--surface` |
+| Surface 2 | `#EEF0EA` | `--surface-2` |
+| Ink | `#151D19` | `--ink` |
+| Muted | `#5C6861` | `--muted` |
+| Faint | `#89958C` | `--faint` |
+| Line | `#C2C9BF` | `--line` |
+| Line strong | `#8B978D` | `--line-strong` |
+| Compare signal | `#D9EE74` | `--compare` |
+| Compare ink | `#1A230D` | `--compare-ink` |
+| Inspect | `#116348` | `--inspect` |
+| Ask | `#915800` | `--ask` |
+| Watch | `#4E5B50` | `--watch` |
+| Reject | `#96352B` | `--reject` |
+| Focus | `#2447D8` | `--focus` |
 
-| Token | Value | Usage |
-|-------|-------|-------|
-| `--space-xs` | `4px` / `0.25rem` | Tight gaps |
-| `--space-sm` | `8px` / `0.5rem` | Icon gaps, inline spacing |
-| `--space-md` | `16px` / `1rem` | Standard padding |
-| `--space-lg` | `24px` / `1.5rem` | Section padding |
-| `--space-xl` | `32px` / `2rem` | Large gaps |
-| `--space-2xl` | `48px` / `3rem` | Section margins |
-| `--space-3xl` | `64px` / `4rem` | Hero padding |
+Rules:
 
-### Shadow Depths
+- **Chartreuse is earned.** It is reserved for compare buttons, the compare drawer and the
+  selected-ticket edge. It is not a decorative row wash.
+- Verdicts are **outline stamps** in deep green, ochre, green-grey and red. They are not
+  filled pills.
+- Surfaces are cool mineral, not warm cream/paper.
+- One accent family per screen. Do not introduce a new brand colour for a component.
 
-| Level | Value | Usage |
-|-------|-------|-------|
-| `--shadow-sm` | `0 1px 2px rgba(0,0,0,0.05)` | Subtle lift |
-| `--shadow-md` | `0 4px 6px rgba(0,0,0,0.1)` | Cards, buttons |
-| `--shadow-lg` | `0 10px 15px rgba(0,0,0,0.1)` | Modals, dropdowns |
-| `--shadow-xl` | `0 20px 25px rgba(0,0,0,0.15)` | Hero images, featured cards |
+## 5. Typography
 
----
+| Role | Face | Use |
+|---|---|---|
+| Display | **Newsreader Variable** | Page/ticket/loupe titles, prices, brand |
+| UI/body | **IBM Plex Sans Variable** | Navigation, labels, prose, controls |
+| Data | **IBM Plex Mono** | Prices, distance, evidence, scores, timestamps |
 
-## Component Specs
+Rules:
 
-### Buttons
+- Titles use Newsreader at 500; prices use Newsreader 500 with tabular mono fallback only
+  where alignment is needed.
+- Prices and distances are monospaced or tabular. They should read like instrument output.
+- Labels are sentence case. Verdict stamps may be uppercase Plex Mono with 0.06em tracking.
+- Body 14px; ticket title 14px; metadata 9–11px. Do not go below 9px.
+- No additional display face, no gradient text, no italic emphasis.
 
-```css
-/* Primary Button */
-.btn-primary {
-  background: #DC2626;
-  color: white;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
-}
+## 6. Space, shape, elevation
 
-.btn-primary:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
-}
-
-/* Secondary Button */
-.btn-secondary {
-  background: transparent;
-  color: #1E293B;
-  border: 2px solid #1E293B;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
-}
+```text
+Spacing     4 / 8 / 12 / 16 / 24 / 32
+Radius      2px
+Borders     1px hairline; 1px ink for strong section boundaries
+Shadows     only the compare drawer: 4px 4px 0 rgba(21,29,25,0.18)
 ```
 
-### Cards
+No card grid. No rounded rectangles inside rounded rectangles. No drop shadows on tickets.
 
-```css
-.card {
-  background: #F8FAFC;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: var(--shadow-md);
-  transition: all 200ms ease;
-  cursor: pointer;
-}
+## 7. Layout
 
-.card:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
-}
+```text
+Top bar       58px
+Brief rail    236px
+Queue         1fr
+Loupe         380px
 ```
 
-### Inputs
+- The page is a fixed-viewport workbench; only the queue and loupe scroll.
+- Queue tickets are 96px tall and virtualized.
+- Loupe is a fixed inspector with a sticky action bar.
+- Compare drawer is a bottom overlay, maximum 3 items.
+- Mobile: brief rail becomes a filter sheet; loupe becomes a sheet; queue is full width.
 
-```css
-.input {
-  padding: 12px 16px;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
-  font-size: 16px;
-  transition: border-color 200ms ease;
-}
+Breakpoints:
 
-.input:focus {
-  border-color: #1E293B;
-  outline: none;
-  box-shadow: 0 0 0 3px #1E293B20;
-}
+```text
+1320px  tighten queue columns and drawer width
+1180px  hide loupe; open it as a sheet
+860px   hide brief rail; show Filters button
+560px   compact top bar; stack compare drawer
 ```
 
-### Modals
+## 8. Components
 
-```css
-.modal-overlay {
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-}
+### Button
 
-.modal {
-  background: white;
-  border-radius: 16px;
-  padding: 32px;
-  box-shadow: var(--shadow-xl);
-  max-width: 500px;
-  width: 90%;
-}
+- `primary`: ink background, surface text.
+- `quiet`: transparent, 1px line border.
+- `dark`: compare ink background, compare signal text (compare drawer only).
+- Height 30px, 12px label, no gradient.
+
+### Stepper / segmented
+
+- Steppers replace sliders in the brief rail.
+- Minus/plus 27×30; value in Plex Mono.
+- Segmented controls use a 1px border; active is ink fill.
+- Labels are sentence case.
+
+### Verdict stamp
+
+```text
+.inspect  #116348
+.ask      #915800
+.watch    #4E5B50
+.reject   #96352B
 ```
 
----
+Outline only, 18px high, 8px Plex Mono, uppercase. Never use a fill.
 
-## Style Guidelines
+### Fit tag
 
-**Style:** Motion-Driven
-
-**Keywords:** Animation-heavy, microinteractions, smooth transitions, scroll effects, parallax, entrance anim, page transitions
-
-**Best For:** Portfolio sites, storytelling platforms, interactive experiences, entertainment apps, creative, SaaS
-
-**Key Effects:** Scroll anim (Intersection Observer), hover (300-400ms), entrance, parallax (3-5 layers), page transitions
-
-### Page Pattern
-
-**Pattern Name:** Hero-Centric Design
-
-- **Conversion Strategy:** One primary CTA. Let the hero dominate the initial viewport without hiding the next content cue. Use a static hero and non-pulsing CTA when reduced motion is requested; provide video controls. Pause hero media offscreen/hidden and keep the final hero message and CTA static under reduced motion.
-- **CTA Placement:** Hero dominant (center/bottom) + Sticky nav CTA
-- **Section Order:** Full-bleed Hero (headline + visual) > Single value prop strip > Key benefit or proof > Primary CTA
-
----
-
-## Motion
-
-**Scroll Reveal** (Subtle) — Trigger: scroll (viewport enter) | Duration: 300-400ms | Easing: `power1.out`
-
-```js
-gsap.from(el, { opacity: 0, y: 12, duration: 0.35, ease: 'power1.out', scrollTrigger: { trigger: el, start: 'top 90%', toggleActions: 'play none none reverse' } });
+```text
+FIT      green tint, green border
+?        ochre tint
+NO FIT   red tint
 ```
 
-**Framework notes:** Requires the ScrollTrigger plugin registered once via gsap.registerPlugin(ScrollTrigger); Use matchMedia('(prefers-reduced-motion: reduce)') to skip non-essential motion and render the final state immediately
+Always paired with the frame size or the words “size ?”.
 
-- ✅ Keep the y offset small (8-16px) so it reads as a fade, not a slide
-- ❌ Don't reveal below-the-fold content needed for SEO/crawlers as invisible-by-default without a no-JS fallback
-- ⚡ toggleActions 'play none none reverse' avoids re-triggering on every scroll direction change
+### Queue ticket
 
----
+- 96px fixed height.
+- Photo 88×72 + title + one fact line + fit tag + distance + source + evidence bar.
+- Verdict stamp beside title.
+- Price at right in Plex Mono, with posted age below.
+- One explicit `Compare` button at the far right.
+- No score column, no table headers, no checkbox.
 
-## Anti-Patterns (Do NOT Use)
+### Photo lead
 
-- ❌ Static product pages
-- ❌ Poor UX
+- Full-width 4:3 hero; photo count in the bottom-left.
+- Three-thumbnail strip below; active thumbnail has a dark border.
+- Clicking hero opens the full-screen viewer.
+- Always show a count; a one-photo listing must say so.
 
-### Additional Forbidden Patterns
+### Loupe
 
-- ❌ **Emojis as icons** — Use SVG icons (Heroicons, Lucide, Simple Icons)
-- ❌ **Missing cursor:pointer** — All clickable elements must have cursor:pointer
-- ❌ **Layout-shifting hovers** — Avoid scale transforms that shift layout
-- ❌ **Low contrast text** — Maintain 4.5:1 minimum contrast ratio
-- ❌ **Instant state changes** — Always use transitions (150-300ms)
-- ❌ **Invisible focus states** — Focus states must be visible for a11y
+- Photo lead, title, price, readings, listing facts, price position, why, seller notes,
+  questions.
+- Sticky bottom action bar: Inspect, Ask, Watch, Reject.
+- Score is a reading, never the main hierarchy.
+- “Compare” is available in the readings row.
 
----
+### Compare drawer
 
-## Pre-Delivery Checklist
+- Maximum 3 items.
+- Each item: photo, title, price, fit, evidence.
+- Clear action; Open comparison disabled below 2 items.
+- Chartreuse is used here as the only large signal.
 
-Before delivering any UI code, verify:
+## 9. Interaction
 
-- [ ] No emojis used as icons (use SVG instead)
-- [ ] All icons from consistent icon set (Heroicons/Lucide)
-- [ ] `cursor-pointer` on all clickable elements
-- [ ] Hover states with smooth transitions (150-300ms)
-- [ ] Light mode: text contrast 4.5:1 minimum
-- [ ] Focus states visible for keyboard navigation
-- [ ] `prefers-reduced-motion` respected
-- [ ] Responsive: 375px, 768px, 1024px, 1440px
-- [ ] No content hidden behind fixed navbars
-- [ ] No horizontal scroll on mobile
+- Clicking a ticket opens the loupe; no navigation.
+- Compare is explicit; never hidden behind a checkbox.
+- Escape closes sheets and the photo viewer.
+- Focus ring uses `--focus` at 2px with 2px offset.
+- Motion is limited to 110ms background/border transitions when
+  `prefers-reduced-motion` allows it.
+- Empty queue explains how to widen the gates.
+
+## 10. Content voice
+
+- Plain, specific, sentence case.
+- “Find a trekking bike near 69168.”
+- “Verdict first. Open a ticket to inspect.”
+- “No candidates pass these gates.”
+- Avoid “Best match”, “AI-powered”, “smart”, “seamless”.
+- Use seller language: frame, brakes, drivetrain, posted, distance, source.
+
+## 11. Do / Don't
+
+| Do | Don't |
+|---|---|
+| Keep photos and facts together | Use photo cards as decoration |
+| Show verdict as a stamp | Use filled traffic-light pills |
+| Use chartreuse for compare | Wash entire rows in chartreuse |
+| Virtualize the queue | Render 500 tickets |
+| Use steppers in the brief rail | Add 17 sliders/selects |
+| Keep the loupe open | Send the user to a new page |
+| Explain empty states | Leave a blank table |
+| Use Plex Mono for numbers | Use display serif for every number |
+
+## 12. Implementation status
+
+- Implemented in [`web/src/styles.css`](../../web/src/styles.css) and
+  [`web/src/App.tsx`](../../web/src/App.tsx).
+- Prototype uses sample data and stock photos; production will use the local API and listing
+  photos.
+- Production UI has not been replaced yet.
+- Next: UI-1 API wiring, onboarding handoff, real compare matrix, close-up photo evidence,
+  source/date/confidence.
