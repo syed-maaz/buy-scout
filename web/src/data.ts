@@ -73,7 +73,7 @@ export const candidates: Candidate[] = Array.from({ length: 120 }, (_, index) =>
     subtitle: title[1],
     priceEur,
     distanceKm: Math.round(seeded(index + 3) * 50),
-    frameSizeCm: index % 7 === 0 ? null : 48 + (index % 5) * 2,
+    frameSizeCm: verdict === "inspect" ? [52, 53, 54][index % 3] : index % 7 === 0 ? null : 48 + (index % 5) * 2,
     condition: index % 9 === 0 ? "unknown" : index % 5 === 0 ? "new" : "used",
     brakes: index % 6 === 0 ? "unknown" : index % 2 === 0 ? "disc" : "rim",
     evidence: Math.round((0.4 + seeded(index + 4) * 0.6) * 100) / 100,

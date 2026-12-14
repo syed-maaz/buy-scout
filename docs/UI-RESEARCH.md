@@ -237,9 +237,9 @@ decision workbench.
 Implemented in [`web/`](../web/README.md).
 
 - React 19 + Vite shell with 120 fake rows.
-- TanStack Table v9 (legacy adapter) + TanStack Virtual.
-- Three-pane workbench, compare tray, mobile filter sheet and inspector.
-- Measured at 1440×1000: **~780 DOM nodes, 21–24 mounted rows, 1,000 px page height**.
+- TanStack Virtual, verdict-first photo tickets and a loupe.
+- Three-pane workbench, explicit compare action, mobile filter sheet and loupe.
+- Measured at 1440×1000: **~583 DOM nodes, 17 mounted tickets, 1,000 px page height**.
 - Measured at 390×844: **no horizontal overflow**.
 - Still to do before production: real API data, URL state, shadcn/Base UI primitives,
   Playwright flows and the new v9 `useTable` feature API.

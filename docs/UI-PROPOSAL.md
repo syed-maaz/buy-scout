@@ -1,6 +1,7 @@
 # Muse Spark 1.3 design proposal
 
-> **Status: proposal only. Not implemented.**
+> **Status: hybrid implemented in `web/`.** The Muse queue/loupe structure is in place;
+> the mineral palette, Newsreader/Plex, photo strip and compact search were retained.
 > **Model:** `muse-spark-1.3-contributor` via OpenCode Go
 > **Input:** current workbench screenshot, 2026-12-14
 > **Predecessor:** [UI-RESEARCH.md](./UI-RESEARCH.md)
@@ -186,6 +187,26 @@ No empty state on first arrival.
 - Removing table headers may make price/distance ambiguous without labels.
 - Warm paper + Fraunces is a visual regression; test only if Muse’s exact look is wanted.
 - A pre-opened loupe reduces scanning space on smaller desktop widths.
+
+## Implemented hybrid
+
+The prototype now uses:
+
+- verdict tabs and a virtualized 96px photo queue;
+- no score column, table headers or row checkboxes;
+- a brief rail with budget, distance, fit window and evidence floor;
+- an explicit `Compare` action on each ticket;
+- a three-item compare drawer;
+- a photo-led loupe with full-screen viewer, listing facts, price position and seller notes;
+- whole-number scores only in the loupe;
+- sticky loupe actions for Inspect / Ask / Watch / Reject;
+- the existing mineral palette and Newsreader/Plex type.
+
+Kept against Muse's advice: the photo strip, the compact search toggle, and the cool
+mineral palette instead of warm paper.
+
+Still open: onboarding handoff, real compare matrix, close-up photo evidence and
+source/date/confidence in the evidence panel.
 
 ## Recommendation
 
