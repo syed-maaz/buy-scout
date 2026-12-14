@@ -34,7 +34,9 @@
     "onboard": "tsx src/cli/onboard.ts",
     "bicycle:demo": "tsx src/cli/bicycle-demo.ts",
     "import:generic": "tsx src/cli/import-generic.ts",
-    "schedule": "tsx src/cli/schedule.ts"
+    "schedule": "tsx src/cli/schedule.ts",
+    "ui:prototype": "npm --prefix web run dev",
+    "ui:prototype:build": "npm --prefix web run build"
   },
   "dependencies": {
     "@receptron/laya": "^0.2.0",

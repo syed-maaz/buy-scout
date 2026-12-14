@@ -313,7 +313,8 @@ data/
 ## UI research
 
 The current UI audit, library comparison and proposed workbench redesign are in
-[docs/UI-RESEARCH.md](./docs/UI-RESEARCH.md).
+[docs/UI-RESEARCH.md](./docs/UI-RESEARCH.md). A working React/TanStack prototype is in
+[`web/`](./web/README.md); run it with `npm run ui:prototype`.
 
 ## Validation
 

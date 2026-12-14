@@ -1,6 +1,6 @@
 # UI redesign research
 
-> **Status:** research and recommendation. No production UI rewrite has been merged.
+> **Status:** research and recommendation; UI-0 prototype implemented in `web/`.
 > **Date:** 2026-12-14
 > **Scope:** the local shortlist, onboarding flow, detail view, filters and comparison.
 
@@ -234,10 +234,15 @@ decision workbench.
 
 ### Phase UI-0 — prototype, no production changes
 
-- Build a static/Vite prototype of the workbench with 50 fake rows.
-- Test at 1440, 1024, 390 widths.
-- Measure DOM nodes, scroll performance, keyboard flow.
-- Decide density and serif/sans pairing.
+Implemented in [`web/`](../web/README.md).
+
+- React 19 + Vite shell with 120 fake rows.
+- TanStack Table v9 (legacy adapter) + TanStack Virtual.
+- Three-pane workbench, compare tray, mobile filter sheet and inspector.
+- Measured at 1440×1000: **747 DOM nodes, 24 mounted rows, 1,000 px page height**.
+- Measured at 390×844: **no horizontal overflow**.
+- Still to do before production: real API data, URL state, shadcn/Base UI primitives,
+  Playwright flows and the new v9 `useTable` feature API.
 
 ### Phase UI-1 — shell and tokens
 
