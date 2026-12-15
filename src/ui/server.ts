@@ -1,9 +1,9 @@
 import "../core/env.js";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { join } from "node:path";
+import { extname, join, resolve, sep } from "node:path";
 import {
   clearUserAction,
   getActiveCriteria,
@@ -54,6 +54,45 @@ const db = openDb(process.env.DB_PATH ?? "./data/buy-scout.db");
 const port = Number(process.env.UI_PORT ?? 8124);
 const html = readFileSync(fileURLToPath(new URL("./index.html", import.meta.url)), "utf8");
 const onboardingHtml = readFileSync(fileURLToPath(new URL("./onboarding.html", import.meta.url)), "utf8");
+const nextDist = fileURLToPath(new URL("../../web/dist", import.meta.url));
+const nextIndex = join(nextDist, "index.html");
+const MIME_TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".json": "application/json; charset=utf-8",
+};
+
+function sendNextIndex(res: ServerResponse): void {
+  if (!existsSync(nextIndex)) {
+    res.writeHead(503, { "content-type": "text/html; charset=utf-8" });
+    res.end("<h1>Next UI is not built</h1><p>Run <code>npm run ui:prototype:build</code>.</p>");
+    return;
+  }
+  res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+  res.end(readFileSync(nextIndex, "utf8"));
+}
+
+function sendNextAsset(pathname: string, res: ServerResponse): boolean {
+  const prefix = pathname.startsWith("/next/assets/") ? "/next/assets/" : pathname.startsWith("/assets/") ? "/assets/" : null;
+  if (!prefix) return false;
+  const relative = pathname.slice(prefix.length);
+  const assetRoot = resolve(nextDist, "assets");
+  const file = resolve(assetRoot, relative);
+  if (!file.startsWith(assetRoot + sep) || !existsSync(file) || !statSync(file).isFile()) {
+    json(res, 404, { error: "asset not found" });
+    return true;
+  }
+  res.writeHead(200, { "content-type": MIME_TYPES[extname(file)] ?? "application/octet-stream", "cache-control": "public, max-age=3600" });
+  res.end(readFileSync(file));
+  return true;
+}
 const availabilityAdapters = new Map<string, AutoScout24Adapter | KleinanzeigenAdapter>([
   ["autoscout24", new AutoScout24Adapter()],
   ["kleinanzeigen", new KleinanzeigenAdapter()],
@@ -227,7 +266,12 @@ async function body(req: IncomingMessage): Promise<unknown> {
 function originAllowed(req: IncomingMessage): boolean {
   const origin = req.headers.origin;
   if (!origin) return true;
-  return origin === `http://127.0.0.1:${port}` || origin === `http://localhost:${port}`;
+  return [
+    `http://127.0.0.1:${port}`,
+    `http://localhost:${port}`,
+    "http://127.0.0.1:5173",
+    "http://localhost:5173",
+  ].includes(origin);
 }
 
 function verdictRank(verdict: string): number {
@@ -354,7 +398,24 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    if (req.method === "GET" && sendNextAsset(url.pathname, res)) return;
+
+    if (req.method === "GET" && (url.pathname === "/next" || url.pathname === "/next/")) {
+      sendNextIndex(res);
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/legacy") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(html);
+      return;
+    }
+
     if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/onboarding")) {
+      if (url.pathname === "/" && (process.env.BUY_SCOUT_UI === "next" || url.searchParams.get("ui") === "next")) {
+        sendNextIndex(res);
+        return;
+      }
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       res.end(url.pathname === "/onboarding" ? onboardingHtml : html);
       return;

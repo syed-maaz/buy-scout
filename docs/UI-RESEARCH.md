@@ -1,6 +1,7 @@
 # UI redesign research
 
-> **Status:** research and recommendation; UI-0 prototype implemented in `web/`.
+> **Status:** research and recommendation; UI-0 prototype implemented, UI-1 API wiring
+> added behind `/next` in `web/`.
 > **Date:** 2026-12-14
 > **Scope:** the local shortlist, onboarding flow, detail view, filters and comparison.
 

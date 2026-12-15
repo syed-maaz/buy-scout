@@ -11,6 +11,22 @@ Data:      SQLite at data/buy-scout.db (configurable via DB_PATH)
 
 The UI is `GET /`. The JSON endpoints live under `/api`.
 
+## UI routes
+
+The Node server serves two UI generations from the same loopback API:
+
+| Route | Result |
+|---|---|
+| `/` | legacy UI by default |
+| `/legacy` | legacy UI |
+| `/next` | React Bench & Loupe client |
+| `/?ui=next` | Bench & Loupe at root |
+| `BUY_SCOUT_UI=next npm run ui` | root uses Bench & Loupe |
+| `/onboarding` | first-run onboarding |
+
+The next client requires `npm run ui:prototype:build` first. Its assets are served from
+`web/dist`. The Vite dev server proxies `/api` to `127.0.0.1:8124`.
+
 ## Security model
 
 - The server binds to `127.0.0.1` by default.

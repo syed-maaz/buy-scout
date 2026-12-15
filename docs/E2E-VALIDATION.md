@@ -144,6 +144,37 @@ A broader fetch also ran past 180 seconds. This is a real source-pipeline issue 
 the direct HTTP request works, so the failure is in the application fetch path (network
 client, adapter loop, or source execution), not simply AutoScout24 being offline.
 
+## UI-1 feature-flag verification (2026-12-15)
+
+```text
+GET /                 legacy UI (default)
+GET /legacy           legacy UI
+GET /next             Bench & Loupe React client
+GET /?ui=next         Bench & Loupe at root
+BUY_SCOUT_UI=next     Bench & Loupe at root
+GET /onboarding       existing onboarding
+```
+
+Against the local database at 1440×1000:
+
+```text
+Candidates (default API view): 437
+Tabs:                          All 437 / Inspect 156 / Ask 267 / Watch 14
+DOM nodes:                     ~563
+Mounted tickets:               17
+Page height:                   1000 px
+Mobile overflow:               none at 390 px
+```
+
+Real API checks:
+
+- `/api/listings` and `/api/criteria` drive the queue and brief labels.
+- Car data maps to year, mileage, fuel, transmission, seats, doors, ISOFIX, seller,
+  distance and source.
+- A dead marketplace image falls back to a visible “No photo” state.
+- `POST /api/action` persisted an `inspect` action; the test action was cleared afterward.
+- `POST /api/fetch` is wired, but the existing fetch hang remains out of UI scope.
+
 ## E2E verdict
 
 ```text

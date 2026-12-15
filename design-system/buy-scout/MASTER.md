@@ -3,8 +3,8 @@
 > **Source of truth for the hybrid design implemented in [`web/`](../../web/README.md).**
 > Production UI is still the legacy car-first page; this system describes the new client.
 >
-> **Updated:** 2026-12-14
-> **Status:** prototype / UI-0
+> **Updated:** 2026-12-15
+> **Status:** UI-1 real API wiring
 > **Research:** [UI-RESEARCH.md](../../docs/UI-RESEARCH.md)
 > **Proposal:** [UI-PROPOSAL.md](../../docs/UI-PROPOSAL.md)
 
@@ -226,8 +226,7 @@ Always paired with the frame size or the words “size ?”.
 
 - Implemented in [`web/src/styles.css`](../../web/src/styles.css) and
   [`web/src/App.tsx`](../../web/src/App.tsx).
-- Prototype uses sample data and stock photos; production will use the local API and listing
-  photos.
-- Production UI has not been replaced yet.
-- Next: UI-1 API wiring, onboarding handoff, real compare matrix, close-up photo evidence,
-  source/date/confidence.
+- Wired to the real local API behind `/next` and `BUY_SCOUT_UI=next`.
+- Production UI has not been replaced yet; it remains the default at `/`.
+- Next: generic bicycle wiring, onboarding handoff, real compare matrix, close-up listing
+  photo evidence, source/date/confidence and Playwright coverage.

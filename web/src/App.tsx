@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { candidates, type Candidate, type Verdict } from "./data";
+import {
+  distanceLabel,
+  loadCandidates,
+  priceLabel,
+  recordAction,
+  relativeDateLabel,
+} from "./api";
+import type { BriefSummary, Candidate, ListingSummary, Verdict } from "./types";
 
-const eur = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const TABS: Array<Verdict | "all"> = ["all", "inspect", "ask", "watch", "reject"];
 const VERDICT_LABEL: Record<Verdict, string> = {
   inspect: "Inspect",
@@ -12,21 +18,19 @@ const VERDICT_LABEL: Record<Verdict, string> = {
 };
 const VERDICT_RANK: Record<Verdict, number> = { inspect: 0, ask: 1, watch: 2, reject: 3 };
 
-type Fit = "fit" | "unknown" | "nofit";
 type Decision = Verdict;
-
-function fitOf(candidate: Candidate): Fit {
-  if (candidate.frameSizeCm === null) return "unknown";
-  return candidate.frameSizeCm >= 52 && candidate.frameSizeCm <= 54 ? "fit" : "nofit";
-}
-
-function fitLabel(candidate: Candidate): string {
-  if (candidate.frameSizeCm === null) return "size ?";
-  return `${candidate.frameSizeCm} cm ${fitOf(candidate) === "fit" ? "FIT" : "NO FIT"}`;
-}
 
 function VerdictStamp({ verdict }: { verdict: Verdict }) {
   return <span className={`stamp stamp-${verdict}`}>{VERDICT_LABEL[verdict]}</span>;
+}
+
+function ListingImage({ src, className, alt = "" }: { src: string | null; className: string; alt?: string }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  if (!src || failed) {
+    return <span className={`${className} image-fallback`} aria-label={alt || "No listing photo"}>No photo</span>;
+  }
+  return <img className={className} src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} />;
 }
 
 function Stepper({
@@ -59,6 +63,7 @@ function Stepper({
 }
 
 function BriefRail({
+  brief,
   maxPrice,
   setMaxPrice,
   maxDistance,
@@ -69,6 +74,7 @@ function BriefRail({
   setMinEvidence,
   count,
 }: {
+  brief: BriefSummary;
   maxPrice: number;
   setMaxPrice: (value: number) => void;
   maxDistance: number;
@@ -79,24 +85,28 @@ function BriefRail({
   setMinEvidence: (value: number) => void;
   count: number;
 }) {
+  const isCar = brief.category === "car";
+  const category = isCar ? "Car" : brief.category.charAt(0).toUpperCase() + brief.category.slice(1);
   return (
     <aside className="brief" aria-label="Search brief">
       <div className="brief-intro">
-        <p className="brief-kicker">Bicycle brief</p>
-        <h1>Find a trekking bike near 69168.</h1>
-        <p>Up to 800 €, within 50 km. Hard gates first, evidence second.</p>
-        <a className="text-link" href="http://127.0.0.1:8124/onboarding" target="_blank" rel="noreferrer">Edit this brief</a>
+        <p className="brief-kicker">{category} brief</p>
+        <h1>{isCar ? `Find a family car near ${brief.zip}.` : `Find a ${brief.category} near ${brief.zip}.`}</h1>
+        <p>Up to {brief.purchaseMaxEur.toLocaleString("de-DE")} €, within {brief.radiusKm} km. Hard gates first, evidence second.</p>
+        <a className="text-link" href="/onboarding" target="_blank" rel="noreferrer">Edit this brief</a>
       </div>
 
       <div className="brief-gates">
-        <Stepper label="Maximum price" value={maxPrice} min={250} max={1000} step={25} suffix="€" onChange={setMaxPrice} />
-        <Stepper label="Distance" value={maxDistance} min={5} max={50} step={5} suffix="km" onChange={setMaxDistance} />
+        <Stepper label="Maximum price" value={maxPrice} min={1000} max={15000} step={250} suffix="€" onChange={setMaxPrice} />
+        <Stepper label="Distance" value={maxDistance} min={10} max={500} step={10} suffix="km" onChange={setMaxDistance} />
 
         <fieldset className="brief-group">
-          <legend>Fit window</legend>
+          <legend>{isCar ? "Family fit" : "Fit window"}</legend>
           <div className="segmented">
             <button className={fitOnly ? "" : "active"} onClick={() => setFitOnly(false)} aria-pressed={!fitOnly}>Any</button>
-            <button className={fitOnly ? "active" : ""} onClick={() => setFitOnly(true)} aria-pressed={fitOnly}>52–54 cm</button>
+            <button className={fitOnly ? "active" : ""} onClick={() => setFitOnly(true)} aria-pressed={fitOnly}>
+              {isCar ? "Gates complete" : "52–54 cm"}
+            </button>
           </div>
         </fieldset>
 
@@ -133,11 +143,10 @@ function Ticket({
   onSelect: () => void;
   onCompare: () => void;
 }) {
-  const fit = fitOf(candidate);
   return (
     <article className={`ticket${selected ? " selected" : ""}`} style={{ height: 96 }}>
       <button className="ticket-open" onClick={onSelect} aria-label={`Open ${candidate.title}`}>
-        <img className="ticket-photo" src={candidate.photo} alt="" loading="lazy" />
+        <ListingImage src={candidate.photo} className="ticket-photo" />
         <div className="ticket-copy">
           <div className="ticket-title">
             <h3>{candidate.title}</h3>
@@ -145,8 +154,8 @@ function Ticket({
           </div>
           <p className="ticket-subtitle">{candidate.subtitle}</p>
           <div className="ticket-facts">
-            <span className={`fit-tag fit-${fit}`}>{fitLabel(candidate)}</span>
-            <span>{candidate.distanceKm} km</span>
+            <span className={`fit-tag fit-${candidate.fitTone}`}>{candidate.fitLabel}</span>
+            <span>{distanceLabel(candidate)}</span>
             <span className={`source source-${candidate.source}`}>{candidate.source}</span>
             <span className="evidence-mini">
               <i><b style={{ width: `${candidate.evidence * 100}%` }} /></i>
@@ -155,7 +164,7 @@ function Ticket({
           </div>
         </div>
         <div className="ticket-price">
-          <strong>{eur.format(candidate.priceEur)}</strong>
+          <strong>{priceLabel(candidate)}</strong>
           <span>{candidate.posted}</span>
         </div>
       </button>
@@ -241,7 +250,7 @@ function Queue({
       )}
 
       <div className="queue-tabs" role="tablist" aria-label="Verdict">
-        {TABS.map((value) => (
+        {TABS.filter((value) => value !== "reject" || counts.reject > 0).map((value) => (
           <button
             key={value}
             role="tab"
@@ -293,18 +302,73 @@ function Queue({
 }
 
 function PriceBand({ candidate }: { candidate: Candidate }) {
-  const span = Math.max(1, candidate.marketHigh - candidate.marketLow);
-  const position = Math.min(100, Math.max(0, ((candidate.priceEur - candidate.marketLow) / span) * 100));
-  const below = Math.round(((candidate.marketHigh - candidate.priceEur) / span) * 100);
+  if (candidate.marketLow <= 0 || candidate.marketHigh <= candidate.marketLow) {
+    return <p className="meta">No comparable price data in this listing.</p>;
+  }
+  const span = candidate.marketHigh - candidate.marketLow;
+  const position = Math.min(100, Math.max(0, (((candidate.priceEur ?? candidate.marketLow) - candidate.marketLow) / span) * 100));
+  const below = Math.round(((candidate.marketHigh - (candidate.priceEur ?? candidate.marketLow)) / span) * 100);
   return (
     <div className="price-band">
       <div className="price-track" aria-hidden="true"><span className="price-marker" style={{ left: `${position}%` }} /></div>
       <div className="price-labels">
-        <span>{eur.format(candidate.marketLow)}</span>
-        <strong>This listing {eur.format(candidate.priceEur)}</strong>
-        <span>{eur.format(candidate.marketHigh)}</span>
+        <span>{candidate.marketLow.toLocaleString("de-DE")} €</span>
+        <strong>This listing {priceLabel(candidate)}</strong>
+        <span>{candidate.marketHigh.toLocaleString("de-DE")} €</span>
       </div>
       <p className="meta">About {below}% below the top of the comparable range.</p>
+    </div>
+  );
+}
+
+function PhotoLead({ candidate }: { candidate: Candidate }) {
+  const [activePhoto, setActivePhoto] = useState(candidate.photo ?? "");
+  const [lightbox, setLightbox] = useState(false);
+  useEffect(() => setActivePhoto(candidate.photo ?? ""), [candidate.id, candidate.photo]);
+  useEffect(() => {
+    if (!lightbox) return;
+    function close(event: KeyboardEvent): void {
+      if (event.key === "Escape") setLightbox(false);
+    }
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [lightbox]);
+
+  if (candidate.photos.length === 0) {
+    return (
+      <div className="photo-lead">
+        <div className="photo-placeholder">No listing photo</div>
+      </div>
+    );
+  }
+
+  const activeIndex = Math.max(0, candidate.photos.indexOf(activePhoto));
+  return (
+    <div className="photo-lead">
+      <button className="hero-button" onClick={() => setLightbox(true)} aria-label="Open larger listing photo">
+        <ListingImage className="hero-photo" src={activePhoto} alt={`${candidate.title} listing`} />
+        <span className="hero-count">Photo {activeIndex + 1} of {candidate.photos.length} · View larger</span>
+      </button>
+      <div className="photo-thumbs" aria-label="Listing photos">
+        {candidate.photos.map((photo, index) => (
+          <button
+            key={photo + index}
+            className={activePhoto === photo ? "photo-thumb active" : "photo-thumb"}
+            onClick={() => setActivePhoto(photo)}
+            aria-label={`Show photo ${index + 1}`}
+            aria-pressed={activePhoto === photo}
+          >
+            <ListingImage src={photo} className="thumb-photo" />
+            <span className="thumb-num">{index + 1}</span>
+          </button>
+        ))}
+      </div>
+      {lightbox && (
+        <div className="photo-lightbox" role="dialog" aria-modal="true" aria-label="Listing photo" onClick={() => setLightbox(false)}>
+          <img src={activePhoto} alt={`${candidate.title} listing, photo ${activeIndex + 1}`} onClick={(event) => event.stopPropagation()} />
+          <button className="button quiet" onClick={() => setLightbox(false)}>Close photo</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -313,12 +377,14 @@ function Loupe({
   candidate,
   decision,
   compared,
+  actionError,
   onCompare,
   onDecide,
 }: {
   candidate: Candidate | null;
   decision: Decision | null;
   compared: boolean;
+  actionError: string | null;
   onCompare: () => void;
   onDecide: (decision: Decision) => void;
 }) {
@@ -337,7 +403,7 @@ function Loupe({
       <PhotoLead candidate={candidate} />
       <div className="loupe-scroll">
         <div className="loupe-meta">
-          <span>{candidate.id}</span>
+          <span>{candidate.externalId}</span>
           <span className={`source source-${candidate.source}`}>{candidate.source}</span>
         </div>
         <h2>{candidate.title}</h2>
@@ -345,12 +411,14 @@ function Loupe({
         <p className="loupe-location">{candidate.city} · {candidate.posted} · {candidate.sellerType} seller</p>
 
         <div className="loupe-price">
-          <strong>{eur.format(candidate.priceEur)}</strong>
-          <span className="loupe-delta">↓ {eur.format(candidate.priceHistory[0] - candidate.priceEur)} since first seen</span>
+          <strong>{priceLabel(candidate)}</strong>
+          {candidate.priceDelta !== undefined && candidate.priceDelta > 0 && (
+            <span className="loupe-delta">↓ {candidate.priceDelta.toLocaleString("de-DE")} € since first seen</span>
+          )}
         </div>
         <div className="loupe-readings">
           <VerdictStamp verdict={candidate.verdict} />
-          <span>Score {candidate.score.toFixed(0)}</span>
+          <span>Score {Math.round(candidate.score)}</span>
           <span>{Math.round(candidate.evidence * 100)}% evidence</span>
           <button className={`compare-inline${compared ? " active" : ""}`} onClick={onCompare} aria-pressed={compared}>
             {compared ? "Comparing" : "Compare"}
@@ -361,14 +429,9 @@ function Loupe({
         <section className="loupe-section">
           <h3>Listing facts</h3>
           <dl className="spec-grid">
-            <div><dt>Frame</dt><dd>{candidate.frameSizeCm ? `${candidate.frameSizeCm} cm` : "Not stated"}</dd></div>
-            <div><dt>Wheel</dt><dd>{candidate.wheelSize}</dd></div>
-            <div><dt>Brakes</dt><dd>{candidate.brakes === "unknown" ? "Not stated" : candidate.brakes}</dd></div>
-            <div><dt>Condition</dt><dd>{candidate.condition}</dd></div>
-            <div><dt>Drive</dt><dd>{candidate.drive}</dd></div>
-            <div><dt>Seller</dt><dd>{candidate.sellerType}</dd></div>
-            <div><dt>Posted</dt><dd>{candidate.posted}</dd></div>
-            <div><dt>Distance</dt><dd>{candidate.distanceKm} km</dd></div>
+            {candidate.facts.map((fact) => (
+              <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>
+            ))}
           </dl>
           <a className="text-link" href={candidate.listingUrl} target="_blank" rel="noreferrer">Open source listing</a>
         </section>
@@ -382,10 +445,13 @@ function Loupe({
           <h3>Why this verdict</h3>
           <p>{candidate.reason}</p>
           <div className="bars">
-            <div><span>Fit</span><i><b style={{ width: "88%" }} /></i><small>88%</small></div>
-            <div><span>Condition</span><i><b style={{ width: "76%" }} /></i><small>76%</small></div>
-            <div><span>Price</span><i><b style={{ width: "64%" }} /></i><small>64%</small></div>
-            <div><span>Evidence</span><i><b style={{ width: `${candidate.evidence * 100}%` }} /></i><small>{Math.round(candidate.evidence * 100)}%</small></div>
+            {candidate.componentBars.map((bar) => (
+              <div key={bar.label}>
+                <span>{bar.label}</span>
+                <i><b style={{ width: `${bar.value * 100}%` }} /></i>
+                <small>{Math.round(bar.value * 100)}%</small>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -397,9 +463,10 @@ function Loupe({
         <section className="loupe-section">
           <h3>Ask the seller</h3>
           <ul className="questions">
-            {candidate.questions.slice(0, 2).map((question) => <li key={question}>{question}</li>)}
+            {candidate.questions.map((question) => <li key={question}>{question}</li>)}
           </ul>
         </section>
+        {actionError && <p className="action-error" role="alert">{actionError}</p>}
       </div>
 
       <div className="loupe-actions">
@@ -410,49 +477,6 @@ function Loupe({
         ))}
       </div>
     </aside>
-  );
-}
-
-function PhotoLead({ candidate }: { candidate: Candidate }) {
-  const [activePhoto, setActivePhoto] = useState(candidate.photo);
-  const [lightbox, setLightbox] = useState(false);
-  useEffect(() => setActivePhoto(candidate.photo), [candidate.id, candidate.photo]);
-  useEffect(() => {
-    if (!lightbox) return;
-    function close(event: KeyboardEvent): void {
-      if (event.key === "Escape") setLightbox(false);
-    }
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [lightbox]);
-  const activeIndex = Math.max(0, candidate.photos.indexOf(activePhoto));
-  return (
-    <div className="photo-lead">
-      <button className="hero-button" onClick={() => setLightbox(true)} aria-label="Open larger listing photo">
-        <img className="hero-photo" src={activePhoto} alt={`${candidate.title} listing`} />
-        <span className="hero-count">Photo {activeIndex + 1} of {candidate.photos.length} · View larger</span>
-      </button>
-      <div className="photo-thumbs" aria-label="Listing photos">
-        {candidate.photos.map((photo, index) => (
-          <button
-            key={photo + index}
-            className={activePhoto === photo ? "photo-thumb active" : "photo-thumb"}
-            onClick={() => setActivePhoto(photo)}
-            aria-label={`Show photo ${index + 1}`}
-            aria-pressed={activePhoto === photo}
-          >
-            <img src={photo} alt="" loading="lazy" />
-            <span className="thumb-num">{index + 1}</span>
-          </button>
-        ))}
-      </div>
-      {lightbox && (
-        <div className="photo-lightbox" role="dialog" aria-modal="true" aria-label="Listing photo" onClick={() => setLightbox(false)}>
-          <img src={activePhoto} alt={`${candidate.title} listing, photo ${activeIndex + 1}`} onClick={(event) => event.stopPropagation()} />
-          <button className="button quiet" onClick={() => setLightbox(false)}>Close photo</button>
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -467,10 +491,10 @@ function CompareDrawer({ selected, onRemove, onClear }: { selected: Candidate[];
       <div className="compare-cards">
         {selected.map((candidate) => (
           <div className="compare-card" key={candidate.id}>
-            <img src={candidate.photo} alt="" />
+            <ListingImage src={candidate.photo} className="compare-photo" />
             <div>
               <strong>{candidate.title}</strong>
-              <span>{eur.format(candidate.priceEur)} · {fitLabel(candidate)} · {Math.round(candidate.evidence * 100)}% evidence</span>
+              <span>{priceLabel(candidate)} · {candidate.fitLabel} · {Math.round(candidate.evidence * 100)}% evidence</span>
             </div>
             <button onClick={() => onRemove(candidate.id)} aria-label={`Remove ${candidate.title}`}>×</button>
           </div>
@@ -482,6 +506,12 @@ function CompareDrawer({ selected, onRemove, onClear }: { selected: Candidate[];
 }
 
 export default function App() {
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [brief, setBrief] = useState<BriefSummary | null>(null);
+  const [summary, setSummary] = useState<ListingSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [maxPrice, setMaxPrice] = useState(800);
   const [maxDistance, setMaxDistance] = useState(50);
   const [fitOnly, setFitOnly] = useState(false);
@@ -490,14 +520,40 @@ export default function App() {
   const [order, setOrder] = useState<"verdict" | "distance" | "price">("verdict");
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(() => {
-    const best = [...candidates].sort((a, b) => VERDICT_RANK[a.verdict] - VERDICT_RANK[b.verdict] || b.score - a.score)[0];
-    return best?.id ?? null;
-  });
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [compare, setCompare] = useState<Set<string>>(new Set());
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [fetchState, setFetchState] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [loupeOpen, setLoupeOpen] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+    loadCandidates(controller.signal)
+      .then((result) => {
+        setCandidates(result.candidates);
+        setBrief(result.brief);
+        setSummary(result.summary);
+        const initial = [...result.candidates].sort((a, b) => VERDICT_RANK[a.verdict] - VERDICT_RANK[b.verdict] || b.score - a.score)[0];
+        setSelectedId(initial?.id ?? result.candidates[0]?.id ?? null);
+        const decisions: Record<string, Decision> = {};
+        for (const candidate of result.candidates) {
+          if (candidate.action) decisions[candidate.id] = candidate.action === "skip" ? "reject" : candidate.action;
+        }
+        setDecisions(decisions);
+        setMaxPrice(Math.min(15000, Math.max(1000, result.brief.purchaseMaxEur)));
+        setMaxDistance(Math.min(500, Math.max(10, result.brief.radiusKm)));
+      })
+      .catch((cause: unknown) => {
+        if ((cause as { name?: string }).name === "AbortError") return;
+        setError(cause instanceof Error ? cause.message : String(cause));
+      })
+      .finally(() => setLoading(false));
+    return () => controller.abort();
+  }, [reloadKey]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
@@ -513,14 +569,14 @@ export default function App() {
   const base = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return candidates.filter((candidate) => {
-      if (candidate.priceEur > maxPrice) return false;
-      if (candidate.distanceKm > maxDistance) return false;
-      if (fitOnly && fitOf(candidate) !== "fit") return false;
+      if (candidate.priceEur !== null && candidate.priceEur > maxPrice) return false;
+      if (candidate.distanceKm !== null && candidate.distanceKm > maxDistance) return false;
+      if (fitOnly && candidate.fitTone !== "fit") return false;
       if (candidate.evidence < minEvidence) return false;
       if (needle && !`${candidate.title} ${candidate.subtitle} ${candidate.city} ${candidate.source}`.toLowerCase().includes(needle)) return false;
       return true;
     });
-  }, [maxPrice, maxDistance, fitOnly, minEvidence, query]);
+  }, [candidates, maxPrice, maxDistance, fitOnly, minEvidence, query]);
 
   const counts = useMemo(() => {
     const result: Record<Verdict | "all", number> = { all: base.length, inspect: 0, ask: 0, watch: 0, reject: 0 };
@@ -531,8 +587,8 @@ export default function App() {
   const visible = useMemo(() => {
     const result = tab === "all" ? base : base.filter((candidate) => candidate.verdict === tab);
     return [...result].sort((a, b) => {
-      if (order === "distance") return a.distanceKm - b.distanceKm;
-      if (order === "price") return a.priceEur - b.priceEur;
+      if (order === "distance") return (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity);
+      if (order === "price") return (a.priceEur ?? Infinity) - (b.priceEur ?? Infinity);
       return VERDICT_RANK[a.verdict] - VERDICT_RANK[b.verdict] || b.score - a.score;
     });
   }, [base, tab, order]);
@@ -551,8 +607,47 @@ export default function App() {
 
   function select(candidate: Candidate): void {
     setSelectedId(candidate.id);
+    setActionError(null);
     if (window.matchMedia("(max-width: 1180px)").matches) setLoupeOpen(true);
   }
+
+  async function decide(decision: Decision): Promise<void> {
+    if (!selected) return;
+    setActionError(null);
+    try {
+      await recordAction(selected, decision);
+      setDecisions((current) => ({ ...current, [selected.id]: decision }));
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : String(cause));
+    }
+  }
+
+  async function startFetch(): Promise<void> {
+    setFetchState("Starting fetch…");
+    try {
+      const response = await fetch("/api/fetch", { method: "POST", headers: { accept: "application/json" } });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      setFetchState("Fetch started");
+    } catch (cause) {
+      setFetchState(`Fetch failed: ${cause instanceof Error ? cause.message : String(cause)}`);
+    }
+  }
+
+  if (loading) {
+    return <div className="boot"><h1>Loading listings</h1><p>Reading the local database and the active brief.</p></div>;
+  }
+
+  if (error || !brief) {
+    return (
+      <div className="boot">
+        <h1>Could not load listings</h1>
+        <p>{error ?? "The API did not return a brief."}</p>
+        <button className="button primary" onClick={() => setReloadKey((value) => value + 1)}>Retry</button>
+      </div>
+    );
+  }
+
+  const category = brief.category === "car" ? "Car" : brief.category.charAt(0).toUpperCase() + brief.category.slice(1);
 
   return (
     <div className={`app${compareItems.length ? " has-compare" : ""}`}>
@@ -563,18 +658,19 @@ export default function App() {
         </div>
         <div className="brief-chip">
           <span className="status-dot" />
-          <span>Bicycle</span><span>69168</span><span>50 km</span>
+          <span>{category}</span><span>{brief.zip}</span><span>{brief.radiusKm} km</span>
           <button aria-label="Change search brief">⌄</button>
         </div>
         <div className="top-actions">
-          <span className="run-status"><i /> Last fetch 2h ago</span>
-          <button className="button quiet">Fetch now</button>
-          <a className="button primary" href="http://127.0.0.1:8124/onboarding" target="_blank" rel="noreferrer">New search</a>
+          <span className="run-status"><i /> {summary?.latestRunAt ? `Last fetch ${relativeDateLabel(summary.latestRunAt)}` : "No fetch yet"}</span>
+          <button className="button quiet" onClick={startFetch} disabled={fetchState === "Starting fetch…"}>{fetchState ?? "Fetch now"}</button>
+          <a className="button primary" href="/onboarding" target="_blank" rel="noreferrer">New search</a>
         </div>
       </header>
 
       <main className="workspace">
         <BriefRail
+          brief={brief}
           maxPrice={maxPrice}
           setMaxPrice={setMaxPrice}
           maxDistance={maxDistance}
@@ -606,8 +702,9 @@ export default function App() {
           candidate={selected}
           decision={selectedId ? decisions[selectedId] ?? null : null}
           compared={selected ? compare.has(selected.id) : false}
+          actionError={actionError}
           onCompare={() => selected && toggleCompare(selected.id)}
-          onDecide={(decision) => selectedId && setDecisions((current) => ({ ...current, [selectedId]: decision }))}
+          onDecide={decide}
         />
       </main>
 
@@ -618,6 +715,7 @@ export default function App() {
             <button className="button quiet" onClick={() => setFiltersOpen(false)}>Close</button>
           </div>
           <BriefRail
+            brief={brief}
             maxPrice={maxPrice}
             setMaxPrice={setMaxPrice}
             maxDistance={maxDistance}
@@ -641,15 +739,16 @@ export default function App() {
             candidate={selected}
             decision={selectedId ? decisions[selectedId] ?? null : null}
             compared={selected ? compare.has(selected.id) : false}
+            actionError={actionError}
             onCompare={() => selected && toggleCompare(selected.id)}
-            onDecide={(decision) => selectedId && setDecisions((current) => ({ ...current, [selectedId]: decision }))}
+            onDecide={decide}
           />
         </div>
       )}
 
       <CompareDrawer selected={compareItems} onRemove={toggleCompare} onClear={() => setCompare(new Set())} />
 
-      <div className="prototype-note">Prototype with sample data. Same API contract as the local app.</div>
+      <div className="prototype-note">UI-1 · real local data · {candidates.length} candidates · local API</div>
     </div>
   );
 }

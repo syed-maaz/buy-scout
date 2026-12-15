@@ -1,6 +1,7 @@
 # Muse Spark 1.3 design proposal
 
-> **Status: hybrid implemented in `web/`.** The Muse queue/loupe structure is in place;
+> **Status: hybrid implemented and wired to the real local API (UI-1).** The Muse
+> queue/loupe structure is in place;
 > the mineral palette, Newsreader/Plex, photo strip and compact search were retained.
 > **Model:** `muse-spark-1.3-contributor` via OpenCode Go
 > **Input:** current workbench screenshot, 2026-12-14
@@ -205,8 +206,8 @@ The prototype now uses:
 Kept against Muse's advice: the photo strip, the compact search toggle, and the cool
 mineral palette instead of warm paper.
 
-Still open: onboarding handoff, real compare matrix, close-up photo evidence and
-source/date/confidence in the evidence panel.
+Still open: generic bicycle wiring, onboarding handoff, real compare matrix, close-up
+listing-photo evidence and source/date/confidence in the evidence panel.
 
 ## Recommendation
 

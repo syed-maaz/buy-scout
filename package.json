@@ -36,7 +36,8 @@
     "import:generic": "tsx src/cli/import-generic.ts",
     "schedule": "tsx src/cli/schedule.ts",
     "ui:prototype": "npm --prefix web run dev",
-    "ui:prototype:build": "npm --prefix web run build"
+    "ui:prototype:build": "npm --prefix web run build",
+    "ui:next": "BUY_SCOUT_UI=next tsx src/ui/server.ts"
   },
   "dependencies": {
     "@receptron/laya": "^0.2.0",

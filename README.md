@@ -313,9 +313,10 @@ data/
 ## UI research
 
 The current UI audit, library comparison and proposed workbench redesign are in
-[docs/UI-RESEARCH.md](./docs/UI-RESEARCH.md). A working React/TanStack prototype is in
-[`web/`](./web/README.md); run it with `npm run ui:prototype`. The Muse Spark 1.3
-redesign proposal is in [docs/UI-PROPOSAL.md](./docs/UI-PROPOSAL.md).
+[docs/UI-RESEARCH.md](./docs/UI-RESEARCH.md). The Bench & Loupe client is wired to the
+real local API and runs behind a feature flag at `/next`; the old UI remains at `/`.
+See [`web/README.md`](./web/README.md). The accepted Muse Spark 1.3 redesign proposal is in
+[docs/UI-PROPOSAL.md](./docs/UI-PROPOSAL.md).
 
 ## Validation
 
